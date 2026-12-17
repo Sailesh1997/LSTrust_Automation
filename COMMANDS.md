@@ -27,10 +27,7 @@ Commands are for **PowerShell** (VS Code terminal on Windows).
 
 If a value is missing, the run stops before any test starts and lists what is missing and where to add it.
 
-> Optional on Windows: keep the mailbox login in Credential Manager under the name `LSQA_MAILBOX` instead of `MAILBOX_USER` / `MAILBOX_APP_PASSWORD`. You can also point `LSTRUST_CONFIG_FILE` in `dev.local.env` to an existing LS Trust config file.
->
-> The mailbox is needed for invitations and one-time codes. If tests fail with `AUTHENTICATIONFAILED`, the Gmail app password has expired: create a new one and update it with
-> `cmdkey /generic:LSQA_MAILBOX /user:<gmail address> /pass:<new app password>`
+> The mailbox is needed for invitations and one-time codes. If tests fail with `AUTHENTICATIONFAILED`, the Gmail app password has expired: create a new one and update `MAILBOX_APP_PASSWORD` in `dev.local.env` (and the GitHub secret).
 
 ---
 

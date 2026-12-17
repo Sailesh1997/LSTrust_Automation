@@ -1,5 +1,4 @@
 import tls from 'tls';
-import { execFileSync } from 'child_process';
 
 export interface MailMessage {
   subject: string;
@@ -10,37 +9,12 @@ export interface MailMessage {
   text: string;
 }
 
-/** Mailbox login: MAILBOX_USER / MAILBOX_APP_PASSWORD, or on Windows the Credential Manager entry LSQA_MAILBOX. */
+/** Mailbox login from MAILBOX_USER and MAILBOX_APP_PASSWORD (a Gmail app password; spaces are ignored). */
 export function mailboxLogin(): { user: string; secret: string } {
-  if (process.env.MAILBOX_USER && process.env.MAILBOX_APP_PASSWORD) {
-    return { user: process.env.MAILBOX_USER, secret: process.env.MAILBOX_APP_PASSWORD.replace(/\s/g, '') };
-  }
-  if (process.platform !== 'win32') throw new Error('MAILBOX_USER and MAILBOX_APP_PASSWORD are not set.');
-  const target = process.env.MAILBOX_CREDENTIAL_TARGET ?? 'LSQA_MAILBOX';
-  const script = `
-$ErrorActionPreference='Stop'
-Add-Type -TypeDefinition @"
-using System; using System.Runtime.InteropServices;
-public class LsCred {
-  [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)] public struct C { public uint F; public uint T; public string N; public string Cm; public System.Runtime.InteropServices.ComTypes.FILETIME W; public uint S; public IntPtr B; public uint P; public uint AC; public IntPtr A; public string AL; public string U; }
-  [DllImport("advapi32.dll", CharSet=CharSet.Unicode, SetLastError=true)] public static extern bool CredReadW(string t, uint ty, uint f, out IntPtr c);
-  [DllImport("advapi32.dll")] public static extern void CredFree(IntPtr c);
-  public static string[] Read(string t) { IntPtr p; if (!CredReadW(t, 1, 0, out p)) return null; C c = (C)Marshal.PtrToStructure(p, typeof(C)); byte[] b = new byte[c.S]; Marshal.Copy(c.B, b, 0, (int)c.S); string u = c.U; CredFree(p); return new string[]{u, Convert.ToBase64String(b)}; }
-}
-"@
-$r=[LsCred]::Read('${target.replace(/'/g, "''")}')
-if ($r -eq $null) { exit 3 }
-[Console]::Out.Write((@{u=$r[0]; s=$r[1]} | ConvertTo-Json -Compress))`;
-  let out: string;
-  try {
-    out = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], { encoding: 'utf-8', stdio: ['ignore', 'pipe', 'ignore'] });
-  } catch {
-    throw new Error(`MAILBOX_USER and MAILBOX_APP_PASSWORD are not set, and there is no "${target}" entry in Windows Credential Manager.`);
-  }
-  const parsed = JSON.parse(out);
-  const blob = Buffer.from(String(parsed.s), 'base64');
-  const secret = blob.length % 2 === 0 ? blob.toString('utf16le') : blob.toString('utf-8');
-  return { user: parsed.u, secret: secret.replace(/\s/g, '') };
+  const user = process.env.MAILBOX_USER;
+  const secret = process.env.MAILBOX_APP_PASSWORD;
+  if (!user || !secret) throw new Error('MAILBOX_USER and MAILBOX_APP_PASSWORD are not set.');
+  return { user, secret: secret.replace(/\s/g, '') };
 }
 
 class ImapSession {
