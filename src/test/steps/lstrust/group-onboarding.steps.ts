@@ -111,8 +111,8 @@ Then('the group field {string} shows the message {string}', async ({ page, $test
 });
 
 Then('a validation message is shown for the group field {string}', async ({ page, $testInfo }, field: string) => {
-  await evidence(page, $testInfo, `${field} validation`);
   await expect(addGroup().fieldError(fieldId(field)), `"${field}" must show a validation message`).toBeVisible();
+  await evidence(page, $testInfo, `${field} validation`);
 });
 
 When('the Portal Admin enters the email of an existing portal user as the Group Admin Email', async () => {

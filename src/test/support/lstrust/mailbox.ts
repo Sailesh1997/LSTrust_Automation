@@ -1,4 +1,5 @@
-import tls from 'tls';
+import { ImapFlow } from 'imapflow';
+import { simpleParser } from 'mailparser';
 
 export interface MailMessage {
   subject: string;
@@ -17,143 +18,6 @@ export function mailboxLogin(): { user: string; secret: string } {
   return { user, secret: secret.replace(/\s/g, '') };
 }
 
-class ImapSession {
-  private socket!: tls.TLSSocket;
-  private buffer = Buffer.alloc(0);
-  private tag = 0;
-  private waiter?: () => void;
-  private closed = false;
-
-  async open(host: string): Promise<void> {
-    await new Promise<void>((resolve, reject) => {
-      this.socket = tls.connect({ host, port: 993, servername: host }, () => resolve());
-      this.socket.on('error', reject);
-      this.socket.on('data', (d: Buffer) => {
-        this.buffer = Buffer.concat([this.buffer, d]);
-        this.waiter?.();
-      });
-      this.socket.on('close', () => {
-        this.closed = true;
-        this.waiter?.();
-      });
-    });
-    await this.until((s) => /\r\n/.test(s));
-    this.buffer = Buffer.alloc(0);
-  }
-
-  private async until(done: (s: string) => boolean, timeoutMs = 30000): Promise<string> {
-    const start = Date.now();
-    while (!done(this.buffer.toString('latin1'))) {
-      if (this.closed) throw new Error('IMAP connection closed');
-      if (Date.now() - start > timeoutMs) throw new Error('IMAP response timed out');
-      await new Promise<void>((r) => {
-        this.waiter = r;
-        setTimeout(r, 500);
-      });
-    }
-    return this.buffer.toString('latin1');
-  }
-
-  async command(cmd: string): Promise<string> {
-    const t = `A${++this.tag}`;
-    this.buffer = Buffer.alloc(0);
-    this.socket.write(`${t} ${cmd}\r\n`);
-    const complete = (s: string) => {
-      let pos = 0;
-      while (true) {
-        const eol = s.indexOf('\r\n', pos);
-        if (eol < 0) return false;
-        const line = s.slice(pos, eol);
-        const lit = line.match(/\{(\d+)\}$/);
-        if (lit) {
-          pos = eol + 2 + Number(lit[1]);
-          if (pos > s.length) return false;
-          continue;
-        }
-        if (line.startsWith(`${t} `)) return true;
-        pos = eol + 2;
-      }
-    };
-    const raw = await this.until(complete, 60000);
-    const last = raw.trimEnd().split('\r\n').pop() ?? '';
-    if (!last.startsWith(`${t} OK`)) throw new Error(`IMAP command failed: ${cmd.split(' ')[0]} -> ${last.replace(/^A\d+ /, '').slice(0, 80)}`);
-    return raw;
-  }
-
-  close(): void {
-    try {
-      this.socket.write(`A${++this.tag} LOGOUT\r\n`);
-    } catch {
-      /* ignore */
-    }
-    this.socket.end();
-  }
-}
-
-const quote = (s: string) => `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
-
-function decodeWords(s: string): string {
-  return s.replace(/=\?([^?]+)\?([BQ])\?([^?]*)\?=/gi, (_m, _cs, enc, txt) =>
-    enc.toUpperCase() === 'B'
-      ? Buffer.from(txt, 'base64').toString('utf-8')
-      : Buffer.from(txt.replace(/_/g, ' ').replace(/=([0-9A-F]{2})/gi, (_x: string, h: string) => String.fromCharCode(parseInt(h, 16))), 'latin1').toString('utf-8'),
-  );
-}
-
-function splitHeaders(raw: string): { headers: Record<string, string>; body: string } {
-  const i = raw.search(/\r?\n\r?\n/);
-  const head = i >= 0 ? raw.slice(0, i) : raw;
-  const body = i >= 0 ? raw.slice(i).replace(/^\r?\n\r?\n/, '') : '';
-  const headers: Record<string, string> = {};
-  for (const line of head.replace(/\r?\n[ \t]+/g, ' ').split(/\r?\n/)) {
-    const m = line.match(/^([^:]+):\s*(.*)$/);
-    if (m) headers[m[1].toLowerCase()] = m[2];
-  }
-  return { headers, body };
-}
-
-function decodeBody(body: string, encoding = ''): string {
-  const e = encoding.toLowerCase();
-  if (e.includes('base64')) return Buffer.from(body.replace(/\s/g, ''), 'base64').toString('utf-8');
-  if (e.includes('quoted-printable')) {
-    const bytes = body.replace(/=\r?\n/g, '').replace(/=([0-9A-F]{2})/gi, (_m, h) => String.fromCharCode(parseInt(h, 16)));
-    return Buffer.from(bytes, 'latin1').toString('utf-8');
-  }
-  return Buffer.from(body, 'latin1').toString('utf-8');
-}
-
-function textParts(raw: string): string[] {
-  const { headers, body } = splitHeaders(raw);
-  const type = headers['content-type'] ?? 'text/plain';
-  const boundary = type.match(/boundary="?([^";]+)"?/i)?.[1];
-  if (/multipart\//i.test(type) && boundary) {
-    return body
-      .split(`--${boundary}`)
-      .slice(1)
-      .filter((p) => !p.startsWith('--'))
-      .flatMap((p) => textParts(p.replace(/^\r?\n/, '')));
-  }
-  if (/text\/(html|plain)/i.test(type)) return [decodeBody(body, headers['content-transfer-encoding'])];
-  return [];
-}
-
-function parse(raw: string): MailMessage {
-  const { headers } = splitHeaders(raw);
-  const text = textParts(raw).join('\n');
-  const plain = text.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ');
-  const links = [...new Set((text.match(/https?:\/\/[^\s"'<>]+/g) ?? []).map((l) => l.replace(/&amp;/g, '&')))];
-  return {
-    subject: decodeWords(headers['subject'] ?? ''),
-    date: new Date(headers['date'] ?? 0),
-    to: headers['to'] ?? '',
-    links,
-    codes: plain.match(/(?<!\d)\d{6}(?!\d)/g) ?? [],
-    text: plain.replace(/\s+/g, ' ').trim(),
-  };
-}
-
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
 /** Spam is only searched when nothing matching is found in All Mail. */
 const FOLDERS = ['[Gmail]/All Mail', '[Gmail]/Spam'];
 
@@ -163,25 +27,21 @@ const CLOCK_SKEW_MS = 60_000;
 /** Only the newest emails to an address are looked at; each test address receives just a few. */
 const SEARCH_WINDOW = 8;
 
-interface MailHeader {
-  uid: string;
-  subject: string;
-  date: Date;
-}
-
-/** Splits a FETCH response into one entry per message: its UID and the literal (headers or full message) it carries. */
-function fetchedLiterals(raw: string): { uid: string; literal: string }[] {
-  const out: { uid: string; literal: string }[] = [];
-  const re = /^\* \d+ FETCH \(([^\r\n]*)\{(\d+)\}\r\n/gm;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(raw))) {
-    const start = m.index + m[0].length;
-    const literal = raw.slice(start, start + Number(m[2]));
-    const uid = (m[1] + raw.slice(start + literal.length, raw.indexOf('\r\n', start + literal.length))).match(/UID (\d+)/)?.[1];
-    if (uid) out.push({ uid, literal });
-    re.lastIndex = start + literal.length;
-  }
-  return out;
+/** Reads the links and 6-digit codes from a downloaded email. */
+async function parse(source: Buffer): Promise<MailMessage> {
+  const mail = await simpleParser(source);
+  const html = typeof mail.html === 'string' ? mail.html : '';
+  const raw = [html, mail.text ?? ''].join('\n');
+  const plain = raw.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ');
+  const to = Array.isArray(mail.to) ? mail.to.map((a) => a.text).join(', ') : (mail.to?.text ?? '');
+  return {
+    subject: mail.subject ?? '',
+    date: mail.date ?? new Date(0),
+    to,
+    links: [...new Set((raw.match(/https?:\/\/[^\s"'<>]+/g) ?? []).map((l) => l.replace(/&amp;/g, '&')))],
+    codes: plain.match(/(?<!\d)\d{6}(?!\d)/g) ?? [],
+    text: plain.replace(/\s+/g, ' ').trim(),
+  };
 }
 
 /**
@@ -189,68 +49,75 @@ function fetchedLiterals(raw: string): { uid: string; literal: string }[] {
  * of new emails and downloads the full email only for those that match.
  */
 class MailboxReader {
-  private imap?: ImapSession;
-  private readonly headers = new Map<string, MailHeader>();
+  private client?: ImapFlow;
+  private readonly headers = new Map<string, { uid: number; subject: string; date: Date }>();
   private readonly messages = new Map<string, MailMessage>();
 
-  private async session(): Promise<ImapSession> {
-    if (this.imap) return this.imap;
+  private async connect(): Promise<ImapFlow> {
+    if (this.client?.usable) return this.client;
+    this.close();
     const { user, secret } = mailboxLogin();
-    const imap = new ImapSession();
-    await imap.open(process.env.MAILBOX_IMAP_HOST ?? 'imap.gmail.com');
-    try {
-      await imap.command(`LOGIN ${quote(user)} ${quote(secret)}`);
-    } catch (e) {
-      imap.close();
-      throw e;
-    }
-    return (this.imap = imap);
+    const client = new ImapFlow({
+      host: process.env.MAILBOX_IMAP_HOST ?? 'imap.gmail.com',
+      port: 993,
+      secure: true,
+      auth: { user, pass: secret },
+      logger: false,
+      connectionTimeout: 20_000,
+      greetingTimeout: 15_000,
+      socketTimeout: 60_000,
+    });
+    // Connection errors also fail the command in progress, which pollMailbox handles; this only stops them being unhandled.
+    client.on('error', () => undefined);
+    this.client = client;
+    await client.connect();
+    return client;
   }
 
   close(): void {
-    this.imap?.close();
-    this.imap = undefined;
+    this.client?.close();
+    this.client = undefined;
   }
 
   /** Emails to `alias` received since `after` whose subject passes `wanted`, newest first (at most `limit`). */
   async find(alias: string, after: Date, wanted: (subject: string) => boolean, limit = SEARCH_WINDOW): Promise<MailMessage[]> {
-    const imap = await this.session();
+    const client = await this.connect();
     const since = new Date(after.getTime() - 24 * 3600 * 1000);
-    const sinceText = `${since.getDate()}-${MONTHS[since.getMonth()]}-${since.getFullYear()}`;
     for (const folder of FOLDERS) {
+      let lock;
       try {
-        // Selecting the folder again on every check makes newly arrived emails visible to SEARCH.
-        await imap.command(`EXAMINE ${quote(folder)}`);
+        lock = await client.getMailboxLock(folder);
       } catch {
         continue;
       }
-      const search = await imap.command(`UID SEARCH SINCE ${sinceText} TO ${quote(alias)}`);
-      const uids = (search.match(/\* SEARCH([\d ]*)/)?.[1] ?? '').trim().split(/\s+/).filter(Boolean).slice(-SEARCH_WINDOW);
-      const key = (uid: string) => `${folder}:${uid}`;
+      try {
+        const key = (uid: number) => `${folder}:${uid}`;
+        const found = await client.search({ since, to: alias }, { uid: true });
+        const uids = (found || []).slice(-SEARCH_WINDOW);
 
-      const unknown = uids.filter((uid) => !this.headers.has(key(uid)));
-      if (unknown.length) {
-        const raw = await imap.command(`UID FETCH ${unknown.join(',')} (UID BODY.PEEK[HEADER.FIELDS (SUBJECT DATE)])`);
-        for (const { uid, literal } of fetchedLiterals(raw)) {
-          const { headers } = splitHeaders(literal);
-          this.headers.set(key(uid), { uid, subject: decodeWords(headers['subject'] ?? ''), date: new Date(headers['date'] ?? 0) });
+        const unknown = uids.filter((uid) => !this.headers.has(key(uid)));
+        if (unknown.length) {
+          for await (const msg of client.fetch(unknown, { uid: true, envelope: true }, { uid: true })) {
+            this.headers.set(key(msg.uid), { uid: msg.uid, subject: msg.envelope?.subject ?? '', date: new Date(msg.envelope?.date ?? 0) });
+          }
         }
-      }
 
-      const matches = uids
-        .map((uid) => this.headers.get(key(uid)))
-        .filter((h): h is MailHeader => !!h && h.date.getTime() >= after.getTime() - CLOCK_SKEW_MS && wanted(h.subject))
-        .sort((a, b) => b.date.getTime() - a.date.getTime())
-        .slice(0, limit);
-      if (!matches.length) continue;
+        const matches = uids
+          .map((uid) => this.headers.get(key(uid)))
+          .filter((h): h is { uid: number; subject: string; date: Date } => !!h && h.date.getTime() >= after.getTime() - CLOCK_SKEW_MS && wanted(h.subject))
+          .sort((a, b) => b.date.getTime() - a.date.getTime())
+          .slice(0, limit);
+        if (!matches.length) continue;
 
-      const missing = matches.filter((h) => !this.messages.has(key(h.uid)));
-      if (missing.length) {
-        const raw = await imap.command(`UID FETCH ${missing.map((h) => h.uid).join(',')} (UID BODY.PEEK[])`);
-        for (const { uid, literal } of fetchedLiterals(raw)) this.messages.set(key(uid), parse(literal));
+        for (const h of matches.filter((m) => !this.messages.has(key(m.uid)))) {
+          const msg = await client.fetchOne(String(h.uid), { source: true }, { uid: true });
+          if (msg && msg.source) this.messages.set(key(h.uid), await parse(msg.source));
+        }
+        const result = matches.map((h) => this.messages.get(key(h.uid))).filter((m): m is MailMessage => !!m);
+        if (result.length) return result;
+      } finally {
+        lock.release();
       }
-      const found = matches.map((h) => this.messages.get(key(h.uid))).filter((m): m is MailMessage => !!m);
-      if (found.length) return found;
     }
     return [];
   }
@@ -259,26 +126,44 @@ class MailboxReader {
 /** Time between mailbox checks: emails usually arrive within a few seconds. */
 const POLL_MS = 5_000;
 
+/** One mailbox check normally takes a second or two; a check that takes longer has stalled and is dropped. */
+const CHECK_LIMIT_MS = 30_000;
+
+/** Runs one mailbox check, or fails it after CHECK_LIMIT_MS so a stalled connection cannot hang the test. */
+async function withinCheckLimit<T>(mailbox: MailboxReader, check: Promise<T>): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const limit = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      mailbox.close();
+      reject(new Error(`The mailbox did not answer within ${CHECK_LIMIT_MS / 1000}s.`));
+    }, CHECK_LIMIT_MS);
+  });
+  try {
+    return await Promise.race([check, limit]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
- * Checks the mailbox every POLL_MS until `check` returns a value or `timeoutMs` passes. A dropped connection is
- * reopened once; a second failure in a row (e.g. a wrong app password) is reported straight away.
+ * Checks the mailbox every POLL_MS until `check` returns a value or `timeoutMs` passes. A failed or stalled check
+ * drops the connection and the next check opens a new one; a wrong app password is reported straight away.
  */
 async function pollMailbox<T>(timeoutMs: number, timeoutMessage: string, check: (mailbox: MailboxReader) => Promise<T | undefined>): Promise<T> {
   const mailbox = new MailboxReader();
   const end = Date.now() + timeoutMs;
-  let failedBefore = false;
+  let lastError = '';
   try {
     while (true) {
       try {
-        const result = await check(mailbox);
+        const result = await withinCheckLimit(mailbox, check(mailbox));
         if (result !== undefined) return result;
-        failedBefore = false;
-      } catch (e) {
+      } catch (e: any) {
         mailbox.close();
-        if (failedBefore) throw e;
-        failedBefore = true;
+        if (e?.authenticationFailed) throw new Error('The mailbox refused the login: check MAILBOX_USER and MAILBOX_APP_PASSWORD.');
+        lastError = ` Last mailbox error: ${e?.message ?? e}`;
       }
-      if (Date.now() > end) throw new Error(timeoutMessage);
+      if (Date.now() > end) throw new Error(timeoutMessage + lastError);
       await new Promise((r) => setTimeout(r, POLL_MS));
     }
   } finally {
@@ -286,14 +171,19 @@ async function pollMailbox<T>(timeoutMs: number, timeoutMessage: string, check: 
   }
 }
 
-/** Emails to `alias` received since `after`, newest first. */
-export async function findMessages(alias: string, after: Date): Promise<MailMessage[]> {
+/** Reads the mailbox once, with the same time limit as a single check. */
+async function readOnce<T>(read: (mailbox: MailboxReader) => Promise<T>): Promise<T> {
   const mailbox = new MailboxReader();
   try {
-    return await mailbox.find(alias, after, () => true);
+    return await withinCheckLimit(mailbox, read(mailbox));
   } finally {
     mailbox.close();
   }
+}
+
+/** Emails to `alias` received since `after`, newest first. */
+export async function findMessages(alias: string, after: Date): Promise<MailMessage[]> {
+  return readOnce((mailbox) => mailbox.find(alias, after, () => true));
 }
 
 /** Emails normally arrive within 30 seconds; two minutes leaves room for a slow DEV mail queue. */
@@ -311,12 +201,7 @@ const isCodeEmail = (subject: string) => /\bcode\b/i.test(subject);
  * new request replaces, and that older email still falls inside the clock-skew window.
  */
 export async function existingCodes(alias: string, after: Date): Promise<string[]> {
-  const mailbox = new MailboxReader();
-  try {
-    return (await mailbox.find(alias, after, isCodeEmail)).flatMap((m) => m.codes);
-  } finally {
-    mailbox.close();
-  }
+  return readOnce(async (mailbox) => (await mailbox.find(alias, after, isCodeEmail)).flatMap((m) => m.codes));
 }
 
 /** Waits for a verification-code email to `alias` sent since `after` and returns its code, skipping codes in `exclude`. */

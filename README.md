@@ -11,6 +11,8 @@ Commands, tags, reports and CI are described in **[COMMANDS.md](COMMANDS.md)**.
 
 ## Quick start
 
+Needs Node.js 22.2 or later (the project uses 24, see `.nvmrc`).
+
 ```powershell
 npm ci
 npx playwright install chromium

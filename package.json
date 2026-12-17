@@ -21,8 +21,12 @@
   "author": "",
   "license": "ISC",
   "type": "commonjs",
+  "engines": {
+    "node": ">=22.2"
+  },
   "devDependencies": {
     "@playwright/test": "^1.56.0",
+    "@types/mailparser": "^3.4.6",
     "@types/node": "^24.8.0",
     "playwright-bdd": "^8.4.1",
     "typescript": "^5.9.3"
@@ -31,6 +35,8 @@
     "@cucumber/cucumber": "^12.2.0",
     "@cucumber/pretty-formatter": "^2.3.0",
     "dotenv": "^17.2.3",
+    "imapflow": "^2.12.2",
+    "mailparser": "^3.15.2",
     "playwright": "^1.56.0"
   }
 }

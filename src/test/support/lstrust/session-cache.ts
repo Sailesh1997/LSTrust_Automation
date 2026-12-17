@@ -31,7 +31,9 @@ export async function restoreSession(page: Page, email: string): Promise<boolean
   const state: SavedState = JSON.parse(fs.readFileSync(file, 'utf-8'));
   await page.context().addCookies(state.cookies);
   for (const o of state.origins) {
-    if (!page.url().startsWith(o.origin)) await page.goto(`${o.origin}/login`);
+    // localStorage can only be written on a page of the portal. robots.txt is a tiny text file there, so this does not
+    // load the whole portal just to write the saved session; the caller then opens the portal once.
+    if (!page.url().startsWith(o.origin)) await page.goto(`${o.origin}/robots.txt`);
     await page.evaluate((items) => items.forEach((i) => localStorage.setItem(i.name, i.value)), o.localStorage);
   }
   return true;

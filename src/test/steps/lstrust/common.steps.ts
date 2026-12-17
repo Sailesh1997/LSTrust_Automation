@@ -14,9 +14,10 @@ const { Before, Given, When, Then } = createBdd();
 export const scenario: { data: DataSet } = { data: {} };
 
 /**
- * Starts every scenario: waits out a recent firewall block, routes the portal's requests (cache + retries), registers
- * the page objects and opens the portal. The generic web steps of src/main are not loaded for LS Trust, so this hook
- * does their set-up itself, after the routing is in place, so the first page load is retried like every other.
+ * Starts every scenario: waits out a recent firewall block, routes the portal's requests (cache + retries) and
+ * registers the page objects. The generic web steps of src/main are not loaded for LS Trust, so this hook does their
+ * set-up itself. No page is opened here: the first step of every scenario opens the page it needs (sign-in, an email
+ * link or a page's open()), so the portal is not loaded twice.
  */
 Before(async ({ page, $testInfo }) => {
   scenario.data = {};
@@ -24,7 +25,6 @@ Before(async ({ page, $testInfo }) => {
   await waitForFirewallCoolDown($testInfo);
   await routeDevRequests(page);
   await PageRegistry.init(page, path.join(__dirname, '../../pages'));
-  await page.goto('');
 });
 
 export function pageObject<T extends AbstractPage>(name: string): T {

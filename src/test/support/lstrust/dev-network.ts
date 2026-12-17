@@ -122,8 +122,8 @@ export async function routeDevRequests(page: Page): Promise<void> {
           try {
             response = await route.fetch({ headers, timeout: FETCH_TIMEOUT_MS });
           } catch (e) {
-            // The scenario ended while the request was in flight: nothing is waiting for the answer any more.
-            if (page.isClosed() || /has been closed/i.test(String(e))) return;
+            // The scenario ended, or the page moved on, while the request was in flight: nothing is waiting for the answer any more.
+            if (page.isClosed() || /has been (closed|disposed)/i.test(String(e))) return;
             if (attempt >= RETRY_WAITS_MS.length) return await route.abort('failed');
             console.warn(`Request to ${request.url()} failed (${String(e).split('\n')[0].slice(0, 80)}) - retrying in ${RETRY_WAITS_MS[attempt] / 1000}s`);
             await new Promise((r) => setTimeout(r, RETRY_WAITS_MS[attempt]));
@@ -146,8 +146,8 @@ export async function routeDevRequests(page: Page): Promise<void> {
           await new Promise((r) => setTimeout(r, wait));
         }
       } catch (e) {
-        // The scenario ended (page closed) while this request was waiting; there is nothing left to answer.
-        if (page.isClosed() || /has been closed/i.test(String(e))) return;
+        // The scenario ended (page closed) or the page moved on while this request was waiting; there is nothing left to answer.
+        if (page.isClosed() || /has been (closed|disposed)/i.test(String(e))) return;
         throw e;
       }
     },

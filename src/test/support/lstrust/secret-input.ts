@@ -1,3 +1,7 @@
+/*
+ * Types a password into a field without it appearing in Playwright traces or reports: a normal fill() records the
+ * value in the trace, and traces are uploaded as CI artifacts. The page fetches the value itself, once, by token.
+ */
 import { randomUUID } from 'crypto';
 import { Page } from '@playwright/test';
 

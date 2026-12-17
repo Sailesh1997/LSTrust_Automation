@@ -78,12 +78,22 @@ When('the agent invites the downline agency from the test data', async ({ page, 
   await p.fillInvitation(a);
   await expect(p.sendInvitationButton, 'Send Invitation is enabled once the form is valid').toBeEnabled();
   const invitedAt = new Date();
-  // Wait for the request that sends the invitation (it carries the agency NPN, digits only, so encoding cannot
-  // change it) to be answered, so the next scenario does not leave the page while it is still in flight.
+  // Wait for the request that sends the invitation to be answered, so the next step does not leave the page while it
+  // is still in flight (leaving cancels it). Only that request carries both the agency NPN and the principal's email;
+  // a lookup made while the NPN was typed carries the NPN alone.
   const npn = String(a.agencyNpn);
-  const sent = page.waitForResponse((r) => r.request().method() === 'POST' && !!r.request().postData()?.includes(npn), { timeout: 60000 });
+  const emailUser = a.principal.email.split('@')[0];
+  const sent = page.waitForResponse(
+    (r) => {
+      const body = r.request().postData() ?? '';
+      return r.request().method() === 'POST' && body.includes(npn) && body.includes(emailUser);
+    },
+    { timeout: 60000 },
+  );
   await p.sendInvitationButton.click();
-  await sent;
+  const response = await sent;
+  const answer = await response.text().catch(() => '');
+  expect(response.ok() && !answer.includes('"errors"'), `The portal refused the invitation: ${answer.slice(0, 300)}`).toBe(true);
   saveRunState({ agencyInvitedAt: invitedAt.toISOString(), invitedAgencyName: a.agencyName, invitedPrincipalEmail: a.principal.email });
 });
 

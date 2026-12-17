@@ -1,3 +1,13 @@
+/*
+ * Builds the member census Excel file (.xlsx) that the census scenarios upload, from the test data.
+ *
+ * An .xlsx file is a zip of a few small XML files. This writes them directly: one sheet named "Data File Template"
+ * with the portal template's 17 columns, dates as real Excel dates (mm/dd/yyyy), digit-only ZIP codes as numbers
+ * and empty values as empty cells. Writing the cells directly keeps full control over what the portal validates,
+ * and needs no Excel library for a file that always has the same simple shape.
+ * If the template ever needs more (several sheets, formulas, styling), switch to a library such as exceljs.
+ * Needs Node.js 22.2 or later (zlib.crc32).
+ */
 import fs from 'fs';
 import path from 'path';
 import zlib from 'zlib';
