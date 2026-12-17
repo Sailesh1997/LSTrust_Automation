@@ -115,9 +115,9 @@ Given('the Portal Admin is signed in', async ({ page }) => {
   await expect(pageObject<PortalShell>('Portal Shell').userRole, 'Portal Admin role label').toHaveText('Admin');
 });
 
-When('the {word} signs out', async ({}, _who: string) => {
+When(/^the (?:Portal Admin|agent|Group Admin) signs out$/, async () => {
   await pageObject<PortalShell>('Portal Shell').signOut();
-  // Log Out may end the session on the server too, so its saved copy is no longer trusted.
+  // The saved copy of this session is dropped, so the next sign-in of this user is a real one.
   if (signedInAs) forgetSession(signedInAs);
 });
 

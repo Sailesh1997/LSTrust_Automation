@@ -1,4 +1,4 @@
-import { Page } from '@playwright/test';
+import { Locator, Page } from '@playwright/test';
 import { webPage } from '../../../main/web-page';
 import { BasePage } from './base-page';
 import { enterSecret } from '../../support/lstrust/secret-input';
@@ -15,8 +15,9 @@ export class LsTrustLoginPage extends BasePage {
     return 'LS Trust Login Page';
   }
 
-  async open(): Promise<void> {
-    await this.page.goto('/login');
+  /** Opens the portal sign-in page, or an agent's branded one when their website suffix is given. */
+  async open(suffix?: string): Promise<void> {
+    await this.page.goto(suffix ? `/${suffix}/login` : '/login');
     await this.emailInput.waitFor();
   }
 
@@ -32,9 +33,21 @@ export class PortalShell extends BasePage {
   readonly userRole = this.page.getByTestId('userRole');
   readonly userMenu = this.page.getByTestId('avatarMenuTrigger');
   readonly logOutMenuItem = this.page.getByRole('menuitem', { name: 'Log Out', exact: true });
+  readonly agencyName = this.page.getByTestId('agencyName');
+  readonly sideMenu = this.page.getByRole('list').filter({ has: this.page.getByTestId('myUserProfile') });
+  readonly header = this.page.getByRole('banner');
 
   name(): string {
     return 'Portal Shell';
+  }
+
+  menuLink(item: string): Locator {
+    return this.sideMenu.getByRole('link', { name: item, exact: true });
+  }
+
+  pageTitle(title: string): Locator {
+    // The header holds the title twice (one copy for small screens), so only the visible one is checked.
+    return this.header.getByText(title, { exact: true }).filter({ visible: true }).first();
   }
 
   /** Signs out through the user menu (Log Out), then clears the browser session. */
@@ -130,4 +143,38 @@ export class WelcomeModal extends BasePage {
 
 export function pageOf<T extends BasePage>(Cls: new (p: Page) => T, page: Page): T {
   return new Cls(page);
+}
+
+@webPage
+export class DashboardPage extends BasePage {
+  readonly search = this.page.getByTestId('subscriberSearchBox');
+  readonly myActivities = this.page.getByTestId('myActivities');
+  readonly myWorkList = this.page.getByTestId('myWorkList');
+
+  name(): string {
+    return 'Dashboard Page';
+  }
+
+  /** A summary tile such as "Active Groups", found by its label. */
+  tile(label: string): Locator {
+    return this.page.locator('[data-cy^="statTile_"]').filter({ hasText: label });
+  }
+}
+
+@webPage
+export class UserProfilePage extends BasePage {
+  readonly fullName = this.page.getByTestId('name');
+  readonly role = this.page.getByTestId('role');
+  /** Status chip; its text is lower case ("active") and shown capitalised. */
+  readonly status = this.page.getByTestId('status').first();
+  readonly email = this.page.getByTestId('emailId');
+  readonly phone = this.page.getByTestId('phone');
+  readonly mobilePhone = this.page.getByTestId('mobilePhone');
+  readonly jobTitle = this.page.getByTestId('title');
+  readonly affiliation = this.page.getByTestId('userAffiliation');
+  readonly editButton = this.page.getByTestId('editUser');
+
+  name(): string {
+    return 'User Profile Page';
+  }
 }

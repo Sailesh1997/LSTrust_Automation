@@ -37,12 +37,14 @@ If a value is missing, the run stops before any test starts and lists what is mi
 |---|---|
 | `npm run test:lstrust` | Runs **all** LS Trust scenarios, one at a time (about 40 min). |
 | `npm run test:lstrust:parallel` | Same, 2 feature files side by side. Only once this machine is allowlisted on the DEV firewall; otherwise DEV answers "403 Request blocked". |
-| `npm run test:lstrust:smoke` | Runs the `@smoke` scenarios of Producer Onboarding, Proposals, Group Onboarding and Hybrid Group Account, the quick health check (the end-to-end chain is left out). |
+| `npm run test:lstrust:smoke` | Runs the `@smoke` scenarios of Producer Onboarding, Proposals, Group Onboarding, Hybrid Group Account and Sanity, the quick health check (the end-to-end chain is left out). |
 | `npm run test:regression` | Runs the full `@regression` suite (every automated scenario). |
 | `npm run test:e2e` | Runs the **end-to-end chain**: Producer → Agency → Group → Consumer (`e2e-onboarding.feature`). |
 | `npm run test:group-onboarding` | Runs only the Group Onboarding feature. |
 | `npm run test:producer-onboarding` | Runs only the Producer Onboarding feature. |
 | `npm run test:proposals` | Runs Producer Onboarding, then **Proposals**: the new agent builds a proposal (prospect, census, plans, rates, document) and sends it to the prospect. |
+| `npm run test:sanity` | Runs the **Sanity** checks: each user signs in, sees their own menu, opens each menu page and their profile, and signs out. The agent, Group Admin and consumer come from the other features of the same run, so on its own only the sign-in page and Portal Admin checks run; add `LSTRUST_RUN_ID=<an earlier run>` to reuse that run's users. |
+| `npm run test:tag -- "@groupAdmin"` | Runs everything a given user does (`@portalAdmin`, `@principalAgent`, `@groupAdmin`, `@employee`). |
 | `npm run test:group-account` | Runs Group Onboarding, then **Hybrid Group Account**: the Group Admin checks the account page of the group set up in that run. |
 | `npm run test:tag -- "@addGroup"` | Runs scenarios with any tag you pass (e.g. `@census`, `@tc-HY-05`). |
 | `npm run test:tag -- "@addGroup\|@addAgent"` | Runs scenarios with **either** tag (`\|` means OR; `--grep` takes a regular expression). |
@@ -88,7 +90,7 @@ Each scenario carries only these tags, in this order: **`@smoke` → `@regressio
 
 ```gherkin
 @regression                                  <- on the Feature line: every scenario is in the regression
-  @smoke @addAgent @tc-HOS-01                <- smoke? + functionality + manual test case
+  @smoke @addAgent @portalAdmin @tc-HOS-01   <- smoke? + functionality + user + manual test case
   Scenario: Add Agent page shows the onboarding steps, every field and the actions
 ```
 
@@ -96,7 +98,8 @@ Each scenario carries only these tags, in this order: **`@smoke` → `@regressio
 |---|---|
 | `@smoke` | Fast, critical subset. Runs on every pull request. |
 | `@regression` | Full regression: every automated scenario. Runs nightly. |
-| Functionality: `@requestToOnboard`, `@addAgent`, `@activation`, `@agentOnboarding`, `@agentWebsite`, `@agentDetails`, `@agentSetup`, `@inviteAgency`, `@addGroup`, `@groupSetup`, `@census`, `@groupManagement`, `@consumerEnrollment`, `@notifications` | The part of the portal the scenario covers. Exactly one for each scenario. |
+| Functionality: `@requestToOnboard`, `@addAgent`, `@activation`, `@agentOnboarding`, `@agentWebsite`, `@agentDetails`, `@agentSetup`, `@inviteAgency`, `@addGroup`, `@groupSetup`, `@census`, `@groupManagement`, `@consumerEnrollment`, `@notifications`, `@groupAccount`, `@proposalList`, `@prospectDetails`, `@proposalCensus`, `@plansToQuote`, `@ratesAndPricing`, `@proposalDocument`, `@reviewAndSend`, `@sendProposal`, `@proposalDetails`, `@sanity` | The part of the portal the scenario covers. Exactly one for each scenario. |
+| User: `@portalAdmin`, `@principalAgent`, `@groupAdmin`, `@employee`, `@visitor`, `@prospect` | Who the scenario runs as: the user signed in, or whose email is checked. `@employee` is the consumer or member enrolling, `@visitor` someone not signed in (public pages, the sign-in page), `@prospect` the prospect who receives an agent's proposal. A scenario where two users act carries both. |
 | `@tc-XXX` | Manual test case ID(s) the scenario automates. The end-to-end scenarios have none. |
 
 Three status tags change how a scenario runs, so they stay where they apply (between the functionality tag and the test case IDs):

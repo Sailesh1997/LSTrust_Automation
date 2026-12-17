@@ -21,7 +21,7 @@ on:
       feature:
         description: 'Feature file to run'
         type: choice
-        options: [all, producer-onboarding, proposals, group-onboarding, hybrid-group-account, e2e-onboarding]
+        options: [all, producer-onboarding, proposals, group-onboarding, hybrid-group-account, e2e-onboarding, sanity]
         default: all
       tags:
         description: 'Tag filter, e.g. @smoke, @regression, @addAgent, @census or @tc-HY-22. Leave empty to run every test of the chosen feature.'
@@ -96,8 +96,7 @@ jobs:
           INPUT_FEATURE: ${{ github.event.inputs.feature }}
           INPUT_TAGS: ${{ github.event.inputs.tags }}
         run: |
-          # Pull requests run the @smoke scenarios of Producer and Group Onboarding, Proposals and Hybrid Group Account
-          # (the end-to-end chain runs nightly);
+          # Pull requests run the @smoke scenarios of every feature except the end-to-end chain (it runs nightly);
           # nightly runs everything; manual runs use the "feature" and "tags" inputs.
           # One worker: parallel workers trip the DEV firewall rate limit ("403 Request blocked").
           # Switch to --workers=2 once the CI runners are allowlisted on the DEV firewall.
@@ -107,10 +106,12 @@ jobs:
           # Proposals and Hybrid Group Account continue the agent and the group created by the onboarding features.
           if [ "$FILES" = "proposals" ]; then FILES="producer-onboarding proposals"; fi
           if [ "$FILES" = "hybrid-group-account" ]; then FILES="group-onboarding hybrid-group-account"; fi
+          # Sanity signs in as the agent, Group Admin and consumer that those features create.
+          if [ "$FILES" = "sanity" ]; then FILES="e2e-onboarding group-onboarding producer-onboarding sanity"; fi
           # A manual "@smoke" run of all features matches the pull-request run: the end-to-end smoke scenarios need
           # the whole end-to-end chain before them.
           if [ "$EVENT_NAME" = "pull_request" ] || { [ "$INPUT_TAGS" = "@smoke" ] && [ -z "$FILES" ]; }; then
-            npx playwright test producer-onboarding group-onboarding hybrid-group-account proposals --project=lstrust --workers=1 --grep "@smoke"
+            npx playwright test producer-onboarding group-onboarding hybrid-group-account proposals sanity --project=lstrust --workers=1 --grep "@smoke"
           elif [ -n "$INPUT_TAGS" ]; then
             npx playwright test $FILES --project=lstrust --workers=1 --grep "$INPUT_TAGS"
           else

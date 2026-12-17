@@ -13,7 +13,7 @@ Feature: Proposals - an agent quotes a prospective group
 
   # ---------- Proposals list ----------
 
-  @smoke @proposalList
+  @smoke @proposalList @principalAgent
   Scenario: A newly onboarded agent has no proposals yet
     Given the agent of this run has completed onboarding
     And the agent of this run is signed in
@@ -22,7 +22,7 @@ Feature: Proposals - an agent quotes a prospective group
 
   # ---------- Step 1: Prospect Details ----------
 
-  @prospectDetails
+  @prospectDetails @principalAgent
   Scenario: Prospect Details cannot continue with the required fields empty
     Given the agent of this run has completed onboarding
     And the agent of this run is signed in
@@ -42,7 +42,7 @@ Feature: Proposals - an agent quotes a prospective group
       | Valid Until              |
     And the proposal stays on step "Prospect Details"
 
-  @prospectDetails
+  @prospectDetails @principalAgent
   Scenario: The address suggestion fills in the city, state and ZIP code, and Valid Until follows the effective date
     Given the agent of this run has completed onboarding
     And the agent of this run is signed in
@@ -52,7 +52,7 @@ Feature: Proposals - an agent quotes a prospective group
     When the agent enters the requested effective date from the test data
     Then Valid Until is filled in as 30 days after the requested effective date
 
-  @smoke @prospectDetails
+  @smoke @prospectDetails @principalAgent
   Scenario: The agent saves the prospect details and moves on to Employee Census
     Given the agent of this run has completed onboarding
     And the agent of this run is signed in
@@ -61,7 +61,7 @@ Feature: Proposals - an agent quotes a prospective group
     And the agent saves the prospect details with Next
     Then the proposal opens on step "Employee Census"
 
-  @prospectDetails
+  @prospectDetails @principalAgent
   Scenario: A second prospect with the same name is refused for the same agent
     Given the agent of this run is signed in
     And the prospect of this run was saved
@@ -73,14 +73,14 @@ Feature: Proposals - an agent quotes a prospective group
 
   # ---------- Step 2: Employee Census ----------
 
-  @proposalCensus
+  @proposalCensus @principalAgent
   Scenario: Employee Census asks how to add the employees before it can continue
     Given the agent of this run is signed in
     When the agent opens proposal step "Employee Census"
     Then Employee Census offers a census file upload or manual entry
     And the proposal Next button is disabled
 
-  @smoke @proposalCensus
+  @smoke @proposalCensus @principalAgent
   Scenario: The agent adds the employees one by one
     Given the agent of this run is signed in
     When the agent opens proposal step "Employee Census"
@@ -91,7 +91,7 @@ Feature: Proposals - an agent quotes a prospective group
 
   # ---------- Step 3: Plans to Quote ----------
 
-  @plansToQuote
+  @plansToQuote @principalAgent
   Scenario: Plans to Quote needs at least one major medical bundle
     Given the agent of this run is signed in
     When the agent opens proposal step "Plans to Quote"
@@ -100,7 +100,7 @@ Feature: Proposals - an agent quotes a prospective group
     Then the proposal shows "Pick at least one major medical plan bundle to quote." under "Please review before continuing"
     And the proposal stays on step "Plans to Quote"
 
-  @smoke @plansToQuote
+  @smoke @plansToQuote @principalAgent
   Scenario: The agent picks two bundles for the prospect to compare
     Given the agent of this run is signed in
     When the agent opens proposal step "Plans to Quote"
@@ -111,7 +111,7 @@ Feature: Proposals - an agent quotes a prospective group
 
   # ---------- Step 4: Rates & Pricing ----------
 
-  @smoke @ratesAndPricing
+  @smoke @ratesAndPricing @principalAgent
   Scenario: Molli Health prices every employee and the lowest-cost bundle is shown
     Given the agent of this run is signed in
     When the agent opens proposal step "Rates & Pricing"
@@ -123,7 +123,7 @@ Feature: Proposals - an agent quotes a prospective group
 
   # ---------- Step 5: Proposal Document ----------
 
-  @proposalDocument
+  @proposalDocument @principalAgent
   Scenario: The proposal document starts with every section and the agent's contact details
     Given the agent of this run is signed in
     When the agent opens proposal step "Proposal Document"
@@ -132,7 +132,7 @@ Feature: Proposals - an agent quotes a prospective group
     And a PDF and an editable PowerPoint will be created
     And the cover preview shows the prospect, the employees quoted and the effective date
 
-  @smoke @proposalDocument
+  @smoke @proposalDocument @principalAgent
   Scenario: Creating the proposal files opens Review & Send
     Given the agent of this run is signed in
     When the agent opens proposal step "Proposal Document"
@@ -141,7 +141,7 @@ Feature: Proposals - an agent quotes a prospective group
 
   # ---------- Step 6: Review & Send ----------
 
-  @reviewAndSend
+  @reviewAndSend @principalAgent
   Scenario: Review & Send sums up the proposal and prepares the email to the prospect
     Given the agent of this run is signed in
     When the agent opens proposal step "Review & Send"
@@ -150,27 +150,27 @@ Feature: Proposals - an agent quotes a prospective group
     And the email goes to the prospect contact with the agent in copy and both files attached
     And nothing has been sent for this version yet
 
-  @proposalList
+  @proposalList @principalAgent
   Scenario: A proposal whose files are created is listed as Generated
     Given the agent of this run is signed in
     When the agent opens Proposals
     Then the proposal is listed with status "GENERATED", its effective date, members, lowest monthly total and valid-until date
 
-  @smoke @sendProposal
+  @smoke @sendProposal @principalAgent
   Scenario: The agent sends the proposal to the prospect
     Given the agent of this run is signed in
     When the agent opens proposal step "Review & Send"
     And the agent sends the proposal
     Then Proposal Sent confirms that the prospect contact will get the PDF and PowerPoint
 
-  @sendProposal
+  @sendProposal @prospect
   Scenario: The prospect receives the proposal with the PDF and PowerPoint attached
     Given the proposal of this run was sent
     Then the prospect contact receives the proposal email with the PDF and PowerPoint attached
 
   # ---------- After sending ----------
 
-  @proposalList
+  @proposalList @principalAgent
   Scenario: The sent proposal is listed as Sent with its actions
     Given the proposal of this run was sent
     And the agent of this run is signed in
@@ -184,7 +184,7 @@ Feature: Proposals - an agent quotes a prospective group
       | Download PowerPoint  |
       | Archive              |
 
-  @proposalDetails
+  @proposalDetails @principalAgent
   Scenario: Proposal Details show the proposal, its version and the email sent
     Given the proposal of this run was sent
     And the agent of this run is signed in

@@ -188,3 +188,18 @@ export class IndividualEnrollmentsPage extends BasePage {
     return this.page.locator('tbody tr').filter({ hasText: applicantEmail });
   }
 }
+
+/** Header and progress shown on every enrollment step once the consumer has an account. */
+@webPage
+export class EnrollShell extends BasePage {
+  readonly signedInBox = this.page.locator('div').filter({ has: this.page.getByText('Signed in', { exact: true }) })
+    .filter({ has: this.page.getByRole('button', { name: 'Sign out' }) }).last();
+  readonly signOutButton = this.page.getByRole('button', { name: 'Sign out' });
+  /** The progress bar, labelled with the current step, e.g. "Step 6 of 7: Sign". */
+  readonly progress = this.page.getByRole('list', { name: /^Step \d+ of \d+:/ });
+  readonly answersSaved = this.page.getByText('Your answers are saved as you go', { exact: true }).filter({ visible: true }).first();
+
+  name(): string {
+    return 'Enroll Shell';
+  }
+}

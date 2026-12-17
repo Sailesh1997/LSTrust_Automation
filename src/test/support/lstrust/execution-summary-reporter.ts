@@ -2,9 +2,12 @@ import fs from 'fs';
 import path from 'path';
 import type { FullResult, Reporter, TestCase, TestResult, TestStep } from '@playwright/test/reporter';
 
+/** Tags naming the user a scenario runs as (see COMMANDS.md), shown in the User column. */
+const USER_TAGS = ['@portalAdmin', '@principalAgent', '@groupAdmin', '@employee', '@visitor', '@prospect'];
+
 /** Known bug = a scenario tagged @fail that failed as expected; it does not fail the run. */
 type Status = 'Passed' | 'Failed' | 'Known bug' | 'Blocked';
-type Row = { feature: string; scenario: string; status: Status; reason: string; seconds: number; evidence: string[]; tags: string[] };
+type Row = { feature: string; scenario: string; users: string; status: Status; reason: string; seconds: number; evidence: string[]; tags: string[] };
 /** One failed attempt of a test: the Given/When/Then step that failed and the full error. */
 type Attempt = { attempt: number; step: string; error: string };
 
@@ -75,6 +78,7 @@ export default class ExecutionSummaryReporter implements Reporter {
     this.rows.set(test.id, {
       feature,
       scenario: test.title,
+      users: test.tags.filter((tag) => USER_TAGS.includes(tag)).map((tag) => tag.slice(1)).join(', '),
       status,
       reason,
       seconds: Math.round(result.duration / 1000),
@@ -94,7 +98,8 @@ export default class ExecutionSummaryReporter implements Reporter {
     for (const [id, r] of failed) {
       const attempts = this.attempts.get(id) ?? [];
       const tc = r.tags.length ? ` (${r.tags.join(' ')})` : '';
-      out.push(`<details><summary><b>${escapeHtml(r.feature)} - ${escapeHtml(r.scenario)}</b>${escapeHtml(tc)}</summary>`, '');
+      const as = r.users ? ` as ${r.users}` : '';
+      out.push(`<details><summary><b>${escapeHtml(r.feature)} - ${escapeHtml(r.scenario)}</b>${escapeHtml(as + tc)}</summary>`, '');
       if (!attempts.length) out.push(r.reason, '');
       for (const a of attempts) {
         const of = attempts.length > 1 ? ` (attempt ${a.attempt} of ${attempts.length})` : '';
@@ -124,9 +129,9 @@ export default class ExecutionSummaryReporter implements Reporter {
       '',
       'Known bug: tagged @fail and failed as expected (does not fail the run). Blocked: skipped because an earlier scenario it needs did not complete, or tagged @fixme.',
       '',
-      '| Feature | Scenario | Status | Time (s) | Reason / first error | Screenshots |',
-      '|---|---|---|---|---|---|',
-      ...rows.map((r) => `| ${cell(r.feature)} | ${cell(r.scenario)} | ${r.status} | ${r.seconds} | ${cell(r.reason).slice(0, 300)} | ${r.evidence.length} |`),
+      '| Feature | Scenario | User | Status | Time (s) | Reason / first error | Screenshots |',
+      '|---|---|---|---|---|---|---|',
+      ...rows.map((r) => `| ${cell(r.feature)} | ${cell(r.scenario)} | ${r.users || '-'} | ${r.status} | ${r.seconds} | ${cell(r.reason).slice(0, 300)} | ${r.evidence.length} |`),
       '',
       ...this.failureDetails(),
       'Business report with steps and screenshots: reports/cucumber-report/index.html (npm run report:bdd). Traces for failed tests: playwright-report/index.html (npm run report).',

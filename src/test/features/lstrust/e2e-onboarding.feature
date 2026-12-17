@@ -14,7 +14,7 @@ Feature: End-to-end onboarding - Producer, Agency, Group and Consumer
 
   # ==================== 1. Producer ====================
 
-  @smoke @addAgent
+  @smoke @addAgent @portalAdmin
   Scenario: Portal Admin adds a principal agent and sends the invitation to onboard
     Given the Portal Admin is signed in
     And the Portal Admin opens Add Agent
@@ -25,7 +25,7 @@ Feature: End-to-end onboarding - Producer, Agency, Group and Consumer
     And the new agent is listed in All Agents with status "Invited"
     And the agent receives the email "It's Time To Onboard: Start Now" with a link on the agent's own website suffix
 
-  @activation
+  @activation @principalAgent
   Scenario: The agent activates the account from the invitation
     Given the agent created earlier in this run
     When the agent opens the invitation link and requests a verification code
@@ -34,7 +34,7 @@ Feature: End-to-end onboarding - Producer, Agency, Group and Consumer
     And the agent closes the welcome modal
     Then the onboarding opens on Agent Information with the details entered by the Portal Admin
 
-  @agentOnboarding
+  @agentOnboarding @portalAdmin @principalAgent
   Scenario: The agent completes the five onboarding steps and becomes Active
     Given the agent of this run is signed in
     When the agent opens onboarding step "License and E&O"
@@ -57,7 +57,7 @@ Feature: End-to-end onboarding - Producer, Agency, Group and Consumer
 
   # ==================== 2. Agency ====================
 
-  @inviteAgency
+  @inviteAgency @principalAgent
   Scenario: Invite Agency shows the agency and principal agent fields
     Given the agent of this run is signed in
     When the agent opens Invite Agency
@@ -71,7 +71,7 @@ Feature: End-to-end onboarding - Producer, Agency, Group and Consumer
     And the page explains the invited agency becomes a downline of the agent's agency
     And Send Invitation is disabled
 
-  @inviteAgency
+  @inviteAgency @principalAgent
   Scenario Outline: Invite Agency refuses "<value>" in <field>
     Given the agent of this run is signed in
     And the agent opens Invite Agency
@@ -87,7 +87,7 @@ Feature: End-to-end onboarding - Producer, Agency, Group and Consumer
       | Email Address                         |              | Required                         |
       | Email Address                         | not-an-email | Invalid email                    |
 
-  @smoke @inviteAgency
+  @smoke @inviteAgency @principalAgent
   Scenario: The agent invites a downline agency and tracks it in Invited Agencies
     Given the agent of this run is signed in
     And the agent opens Invite Agency
@@ -97,7 +97,7 @@ Feature: End-to-end onboarding - Producer, Agency, Group and Consumer
 
   # ==================== 3. Group ====================
 
-  @smoke @addGroup
+  @smoke @addGroup @portalAdmin
   Scenario: Portal Admin creates a Hybrid group sold by the agent of this run
     Given the agent of this run has completed onboarding
     And the Portal Admin is signed in
@@ -111,7 +111,7 @@ Feature: End-to-end onboarding - Producer, Agency, Group and Consumer
     And the new group is shown with status "Pending", its effective date and its agent
     And the Group Admin receives the email "It's Time: Set Up Your Group Account Now"
 
-  @activation
+  @activation @groupAdmin
   Scenario: The Group Admin activates the account
     Given the Hybrid group created earlier in this run
     When the Group Admin opens the invitation link and requests a verification code
@@ -121,7 +121,7 @@ Feature: End-to-end onboarding - Producer, Agency, Group and Consumer
     And the Group Admin closes the welcome modal
     Then the Hybrid set-up opens on step "Company Details"
 
-  @groupSetup
+  @groupSetup @groupAdmin
   Scenario: Company Details shows the group, its agent and agency as entered by the Portal Admin
     Given the Group Admin of the group created earlier in this run is signed in
     When the Group Admin opens set-up step "Company Details"
@@ -129,7 +129,7 @@ Feature: End-to-end onboarding - Producer, Agency, Group and Consumer
     And Company Details shows the group data entered by the Portal Admin
     And the Agency and Group Admin Email cannot be changed by the Group Admin
 
-  @groupSetup
+  @groupSetup @portalAdmin @groupAdmin
   Scenario: The Group Admin completes the Hybrid set-up and the members are invited
     Given the Group Admin of the group created earlier in this run is signed in
     When the Group Admin opens set-up step "Company Details"
@@ -148,13 +148,13 @@ Feature: End-to-end onboarding - Producer, Agency, Group and Consumer
 
   # ==================== 4. Consumer ====================
 
-  @consumerEnrollment
+  @consumerEnrollment @employee
   Scenario: The agent's website offers a quote and a member login
     Given the agent of this run has completed onboarding
     When a consumer opens the agent's website
     Then the website offers a quote and a member login
 
-  @consumerEnrollment
+  @consumerEnrollment @employee
   Scenario: The quote asks four questions and flags each one left unanswered
     Given the agent of this run has completed onboarding
     When the consumer starts an enrollment on the agent's website
@@ -162,7 +162,7 @@ Feature: End-to-end onboarding - Producer, Agency, Group and Consumer
     When the consumer asks for prices without answering
     Then every quote question shows a message and the quote stays open
 
-  @smoke @consumerEnrollment
+  @smoke @consumerEnrollment @employee
   Scenario: The consumer gets a quote, chooses a plan, creates an account and enters their details
     Given the agent of this run has completed onboarding
     When the consumer starts an enrollment on the agent's website
@@ -179,12 +179,12 @@ Feature: End-to-end onboarding - Producer, Agency, Group and Consumer
     When the consumer completes the details from the test data
     Then the enrollment moves on to the next step from the test data
 
-  @consumerEnrollment
+  @consumerEnrollment @portalAdmin
   Scenario: The Portal Admin sees the consumer in Individual Enrollments under the agent of this run
     Given the Portal Admin is signed in
     Then the Portal Admin finds the consumer in Individual Enrollments with the agent of this run and status "In Progress"
 
-  @consumerEnrollment @todo
+  @consumerEnrollment @portalAdmin @employee @todo
   Scenario: The consumer reviews, signs and pays, and the enrollment becomes Enrolled
     Given the consumer of this run has saved their details
     When the consumer reviews the application

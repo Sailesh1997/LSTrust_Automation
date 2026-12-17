@@ -1,0 +1,7 @@
+{
+  "_comment": "Sanity checks of each user's portal. The agent, Group Admin and consumer are the ones created earlier in the same run by Producer Onboarding, Group Onboarding and the end-to-end chain.",
+  "unknownUser": {
+    "email": "{MAILBOX:nobody{RUN}}",
+    "password": "Wrong-{RUN}"
+  }
+}
