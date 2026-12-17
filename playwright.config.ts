@@ -56,6 +56,8 @@ export default defineConfig({
   // would replace the last real run's reports with an empty run.
   reporter: process.argv.includes('--list') ? [['list']] : [
     ['list'],
+    // On GitHub Actions: each failure is also shown as an error annotation at the top of the run's Summary page.
+    ...(process.env.GITHUB_ACTIONS ? [['github'] as ['github']] : []),
     ['html', { open: 'never' }],
     ['junit', { outputFile: 'reports/junit/results.xml' }],
     ['./src/test/support/lstrust/execution-summary-reporter.ts', { outputFile: 'reports/execution-summary.md' }],

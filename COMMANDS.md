@@ -129,5 +129,6 @@ The pipeline is defined in `.github/workflows/lstrust-tests.yml`.
 `PORTAL_ADMIN_EMAIL`, `PORTAL_ADMIN_PASSWORD`, `LSTRUST_QA_PASSWORD`, `MAILBOX_USER`, `MAILBOX_APP_PASSWORD` and, optionally, `TEST_MAILBOX` and `DEV_FIREWALL_HEADER`.
 
 After each run, open the run page to see:
-- the execution summary table on the run's **Summary** tab;
+- the execution summary table on the run's **Summary** tab, and under it **Failure details**: for each failed test, the Given/When/Then step that failed and the full error of every attempt (click a test to unfold it);
+- each failure as a red annotation at the top of the **Summary** tab;
 - **Artifacts** → `playwright-report-<n>` (download it, unzip it, then run `npx playwright show-report <folder>`) and `test-results-<n>` (traces + JUnit).
