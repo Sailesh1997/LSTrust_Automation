@@ -94,7 +94,8 @@ jobs:
           # One worker: parallel workers trip the DEV firewall rate limit ("403 Request blocked").
           # Switch to --workers=2 once the CI runners are allowlisted on the DEV firewall.
           npx bddgen
-          if [ "$EVENT_NAME" = "pull_request" ]; then
+          # A manual "@smoke" run matches the pull-request run: the @e2e smoke scenarios need the full chain before them.
+          if [ "$EVENT_NAME" = "pull_request" ] || [ "$INPUT_TAGS" = "@smoke" ]; then
             npx playwright test --project=lstrust --workers=1 --grep "@smoke" --grep-invert "@e2e"
           elif [ -n "$INPUT_TAGS" ]; then
             npx playwright test --project=lstrust --workers=1 --grep "$INPUT_TAGS"

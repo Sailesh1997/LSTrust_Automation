@@ -296,6 +296,7 @@ When('the Group Admin completes Company Details with a valid organisation type a
   await expect(p.tinInput, 'TIN is masked except the last 4 digits').toHaveValue(new RegExp(`${cd.tin.slice(-4)}$`));
   await evidence(page, $testInfo, 'company details completed');
   await p.nextButton.click();
+  saveRunState({ companyDetailsSaved: true });
 });
 
 Then('Enrollment Dates shows the group name, both open enrollment dates and the Previous and Next buttons', async ({ page, $testInfo }) => {
@@ -522,6 +523,9 @@ Then('Member Census warns that a new upload replaces the current census', async 
 });
 
 When('the Group Admin clicks Complete Setup', async ({ $testInfo }) => {
+  // The portal refuses Complete Setup until every set-up step is done: report a missing step as Blocked, not Failed.
+  requireFromRun($testInfo, 'companyDetailsSaved', 'Completing Company Details');
+  requireFromRun($testInfo, 'enrollmentDatesSaved', 'Saving the open enrollment dates');
   requireFromRun($testInfo, 'censusUploaded', 'Uploading a valid census');
   await census().completeSetupButton.click();
 });

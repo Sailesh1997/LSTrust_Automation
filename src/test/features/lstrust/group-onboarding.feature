@@ -221,7 +221,7 @@ Feature: Group Onboarding (Hybrid)
 
   # ---------- Set-up step 1: Company Details ----------
 
-  @groupSetup @GA-02 @tc-HY-12 @tc-HY-13 @tc-HY-14 @tc-GA_003 @tc-HOS-16
+  @smoke @groupSetup @GA-02 @tc-HY-12 @tc-HY-13 @tc-HY-14 @tc-GA_003 @tc-HOS-16
   Scenario: Company Details shows the group data and validates organisation and mailing address
     Given the Group Admin of the group created earlier in this run is signed in
     When the Group Admin opens set-up step "Company Details"
@@ -309,7 +309,7 @@ Feature: Group Onboarding (Hybrid)
     And the Group Admin enters an open enrollment window of 46 days and clicks Next
     Then the open enrollment dates are refused and Enrollment Dates stays open
 
-  @groupSetup @GA-02 @tc-HY-18 @tc-GA_005 @tc-HOS-18
+  @smoke @groupSetup @GA-02 @tc-HY-18 @tc-GA_005 @tc-HOS-18
   Scenario: Valid open enrollment dates are saved
     Given the Group Admin of the group created earlier in this run is signed in
     When the Group Admin opens set-up step "Enrollment Dates"

@@ -115,9 +115,9 @@ The pipeline is defined in `.github/workflows/lstrust-tests.yml`.
 | Trigger | What runs |
 |---|---|
 | Push to `main` or `qa/**` | Type check + BDD generation + test listing. Does not open a browser. |
-| Pull request to `main` | Same checks, then the `@smoke` scenarios against DEV. |
+| Pull request to `main` | Same checks, then the `@smoke` scenarios against DEV (without the `@e2e` chain). |
 | Nightly (Mon–Fri, 02:30 UTC) | Full LS Trust regression. |
-| Manual (**Actions → LS Trust Portal Tests → Run workflow**) | Choose the environment and an optional tag filter. |
+| Manual (**Actions → LS Trust Portal Tests → Run workflow**) | Choose the environment and an optional tag filter. `@smoke` runs the same set as a pull request; `@regression` or an empty filter runs every test. |
 
 **One-time setup in GitHub:** go to **Settings → Secrets and variables → Actions** and add these secrets:
 `PORTAL_ADMIN_EMAIL`, `PORTAL_ADMIN_PASSWORD`, `LSTRUST_QA_PASSWORD`, `MAILBOX_USER`, `MAILBOX_APP_PASSWORD` and, optionally, `TEST_MAILBOX`.

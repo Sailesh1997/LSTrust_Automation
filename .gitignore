@@ -11,3 +11,6 @@ reports/
 *.local.env
 src/test/resources/downloaded_files/
 src/test/resources/generated/
+
+# Reports downloaded from CI runs for local inspection
+.failed_report/
