@@ -2,9 +2,10 @@ import { expect } from '@playwright/test';
 import { createBdd, DataTable } from 'playwright-bdd';
 import { AccountActivationPage } from '../../pages/lstrust/auth-pages';
 import { newAccountPassword } from '../../support/lstrust/credentials';
-import { waitForMessage, waitForOneTimeCode } from '../../support/lstrust/mailbox';
-import { saveRunState } from '../../support/lstrust/test-data';
+import { existingCodes, waitForMessage, waitForOneTimeCode } from '../../support/lstrust/mailbox';
+import { readRunState, saveRunState } from '../../support/lstrust/test-data';
 import { evidence, pageObject, requireFromRun } from './common.steps';
+import { explainFailedWait } from '../../support/lstrust/dev-network';
 
 const { When, Then } = createBdd();
 
@@ -14,22 +15,33 @@ const INVITATION: Record<Role, { emailKey: string; sentKey: string; subject: str
   agent: { emailKey: 'agentEmail', sentKey: 'agentCreatedAt', subject: "It's Time To Onboard: Start Now", link: /\/onboarding-invitation\?/, activatedKey: 'agentActivated' },
 };
 
-const activation: { role?: Role; email?: string; codeRequestedAt?: Date } = {};
+const activation: { role?: Role; email?: string; codeRequestedAt?: Date; oldCodes?: string[] } = {};
 
 When(/^the (Group Admin|agent) opens the invitation link and requests a verification code$/, async ({ page, $testInfo }, role: Role) => {
   const cfg = INVITATION[role];
   const email = requireFromRun($testInfo, cfg.emailKey, `The ${role} invitation`);
   const sentAt = new Date(requireFromRun($testInfo, cfg.sentKey, `The ${role} invitation`));
+  // An invitation link works once. If an earlier attempt of this test already set the password, a retry cannot repeat
+  // the activation: say so at once instead of waiting for a Verify Email page that no longer opens.
+  if (readRunState()[cfg.activatedKey]) {
+    throw new Error(`The ${role} account was already activated by an earlier attempt of this test, so the invitation link cannot be used again. The real cause is the error of the first attempt.`);
+  }
   const mail = await waitForMessage(email, cfg.subject, sentAt);
   const link = mail.links.find((l) => cfg.link.test(l));
   expect(link, `Invitation email "${cfg.subject}" has an activation link`).toBeTruthy();
   const act = pageObject<AccountActivationPage>('Account Activation Page');
   await page.goto(link!);
-  await expect(act.sendCodeButton, 'Verify Email page offers Send Verification Code').toBeVisible({ timeout: 60000 });
+  await expect(act.sendCodeButton, 'Verify Email page offers Send Verification Code')
+    .toBeVisible({ timeout: 60000 })
+    .catch(async (e) => {
+      throw await explainFailedWait(page, e);
+    });
   await expect(act.sendCodeButton).toBeEnabled();
   activation.role = role;
   activation.email = email;
   activation.codeRequestedAt = new Date();
+  // Codes sent before this request (e.g. by the wrong-code scenario) are no longer valid once a new one is sent.
+  activation.oldCodes = await existingCodes(email, activation.codeRequestedAt);
   await act.sendCodeButton.click();
   await expect(page).toHaveURL(/\/verification-code/, { timeout: 60000 });
 });
@@ -63,10 +75,14 @@ Then('the code is rejected with a clear message and the verification code page s
 
 When(/^the (?:Group Admin|agent) enters the verification code from the email$/, async ({ page }) => {
   const act = pageObject<AccountActivationPage>('Account Activation Page');
-  const code = await waitForOneTimeCode(activation.email!, activation.codeRequestedAt!);
+  const code = await waitForOneTimeCode(activation.email!, activation.codeRequestedAt!, activation.oldCodes);
   await act.enterCode(code);
   await act.verifyCodeButton.click();
-  await expect(page, 'Correct code opens Create Your Password').toHaveURL(/\/change-password/, { timeout: 60000 });
+  await expect(page, 'Correct code opens Create Your Password')
+    .toHaveURL(/\/change-password/, { timeout: 60000 })
+    .catch(async (e) => {
+      throw await explainFailedWait(page, e);
+    });
   await expect(act.passwordHeading).toBeVisible();
 });
 

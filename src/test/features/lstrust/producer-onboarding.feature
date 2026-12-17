@@ -1,4 +1,4 @@
-@regression @producerOnboarding
+@regression
 Feature: Producer Onboarding
   The Portal Admin adds a principal agent and sends the invitation to onboard.
   The agent activates the account and completes the five onboarding steps:
@@ -13,12 +13,12 @@ Feature: Producer Onboarding
 
   # ---------- Get Appointed (public request to onboard) ----------
 
-  @requestToOnboard @todo @PROD-02 @tc-PJ-01 @tc-SAN-008
+  @requestToOnboard @todo @tc-PJ-01 @tc-SAN-008
   Scenario: The public Get Appointed page lets a new producer request to onboard
     When a visitor opens the Get Appointed page
     Then the Get Appointed form is displayed
 
-  @requestToOnboard @todo @PROD-02 @DSH-02 @tc-PJ-02 @tc-SAN-009
+  @requestToOnboard @todo @tc-PJ-02 @tc-SAN-009
   Scenario: Requests to Onboard lists the requests with Send Onboarding Invite and Decline
     Given the Portal Admin is signed in
     When the Portal Admin opens the "Requests to Onboard" queue in Producers
@@ -27,7 +27,7 @@ Feature: Producer Onboarding
 
   # ---------- Add Agent ----------
 
-  @smoke @addAgent @PROD-01 @tc-HOS-01
+  @smoke @addAgent @tc-HOS-01
   Scenario: Add Agent page shows the onboarding steps, every field and the actions
     Given the Portal Admin is signed in
     When the Portal Admin opens Add Agent
@@ -56,7 +56,7 @@ Feature: Producer Onboarding
     And the "Branding & Website", "Business Address" and "Mailing Address" sections are displayed
     And the "Save and Send Invitation to Onboard" and "Next" buttons are enabled
 
-  @addAgent @negative @PROD-01 @tc-PJ-03 @tc-AGENT_001 @tc-HOS-01 @tc-SAN-071
+  @addAgent @tc-PJ-03 @tc-AGENT_001 @tc-HOS-01 @tc-SAN-071
   Scenario: Mandatory fields are flagged when an empty agent is saved
     Given the Portal Admin is signed in
     And the Portal Admin opens Add Agent
@@ -75,7 +75,7 @@ Feature: Producer Onboarding
       | Mailing Zip Code               |
     And the Add Agent page is still displayed
 
-  @addAgent @negative @PROD-01 @PROD-06 @tc-PJ-04 @tc-PJ-17 @tc-AGENT_003 @tc-SAN-071
+  @addAgent @tc-PJ-04 @tc-PJ-17 @tc-AGENT_003 @tc-SAN-071
   Scenario Outline: Add Agent rejects "<value>" in <field>
     Given the Portal Admin is signed in
     And the Portal Admin opens Add Agent
@@ -94,21 +94,21 @@ Feature: Producer Onboarding
       | Date of Birth                  | {DATE-3650}  | Agent must be 18 years of age or older                                                                        |
       | Zip Code                       | 123          | Invalid Zipcode                                                                                               |
 
-  @addAgent @negative @todo @PROD-06 @tc-SAN-071
+  @addAgent @todo @tc-SAN-071
   Scenario: The brand colour accepts only a valid colour value
     Given the Portal Admin is signed in
     And the Portal Admin opens Add Agent
     When the Portal Admin enters "not-a-colour" as the brand colour
     Then the brand colour is refused or reset to a valid colour
 
-  @addAgent @negative @PROD-01 @tc-AGENT_002 @tc-HOS-02
+  @addAgent @tc-AGENT_002 @tc-HOS-02
   Scenario: An agent email that already belongs to a portal user is rejected
     Given the Portal Admin is signed in
     And the Portal Admin opens Add Agent
     When the Portal Admin enters the email of an existing portal user as the agent email
     Then the agent field "Email Address" shows the message "A User with this email address already exists"
 
-  @smoke @addAgent @PROD-01 @PROD-03 @tc-PJ-06 @tc-PJ-20 @tc-HOS-03 @tc-SAN-010 @tc-AGENT_004
+  @smoke @addAgent @tc-PJ-06 @tc-PJ-20 @tc-HOS-03 @tc-SAN-010 @tc-AGENT_004
   Scenario: Portal Admin adds a principal agent and sends the invitation to onboard
     Given the Portal Admin is signed in
     And the Portal Admin opens Add Agent
@@ -119,7 +119,7 @@ Feature: Producer Onboarding
     And the new agent is listed in All Agents with status "Invited"
     And the agent receives the email "It's Time To Onboard: Start Now" with a link on the agent's own website suffix
 
-  @addAgent @negative @PROD-06 @tc-PJ-18
+  @addAgent @tc-PJ-18
   Scenario: A website suffix already used by another agent is rejected
     Given the agent created earlier in this run
     And the Portal Admin is signed in
@@ -128,7 +128,8 @@ Feature: Producer Onboarding
     Then the message "Agent with this personalized website suffix already exists. Please choose another one." is shown
     And the Add Agent page is still displayed
 
-  @addAgent @negative @PROD-01 @tc-PJ-05
+  # Open DEV bug: a second agent with an NPN that already belongs to another agent is saved and invited (SUCCESS page).
+  @addAgent @fail @tc-PJ-05
   Scenario: An NPN that already belongs to another agent is rejected
     Given the agent created earlier in this run
     And the Portal Admin is signed in
@@ -136,7 +137,7 @@ Feature: Producer Onboarding
     When the Portal Admin enters valid details for another agent with the same NPN and saves
     Then the Add Agent page is still displayed
 
-  @agentWebsite @todo @PROD-06 @tc-PJ-19
+  @agentWebsite @todo @tc-PJ-19
   Scenario: The agent's branded public page and login page open from the website suffix
     Given the agent created earlier in this run
     When a visitor opens the agent's website suffix
@@ -146,7 +147,7 @@ Feature: Producer Onboarding
 
   # ---------- Agent activation ----------
 
-  @activation @negative @todo @PROD-01 @tc-PJ-07
+  @activation @todo @tc-PJ-07
   Scenario: A wrong verification code and a weak password are refused
     Given the agent created earlier in this run
     When the agent opens the invitation link and requests a verification code
@@ -154,7 +155,7 @@ Feature: Producer Onboarding
     When the agent enters the verification code "000000"
     Then the code is rejected with a clear message and the verification code page stays open
 
-  @smoke @activation @PROD-01 @tc-PJ-07 @tc-HOS-04
+  @smoke @activation @tc-PJ-07 @tc-HOS-04
   Scenario: Agent activates the account from the invitation and lands on Agent Information
     Given the agent created earlier in this run
     When the agent opens the invitation link and requests a verification code
@@ -166,7 +167,7 @@ Feature: Producer Onboarding
     When the agent closes the welcome modal
     Then the onboarding opens on Agent Information with the details entered by the Portal Admin
 
-  @agentOnboarding @todo @PROD-01 @tc-PJ-08 @tc-HOS-05
+  @agentOnboarding @todo @tc-PJ-08 @tc-HOS-05
   Scenario: The agent can correct Agent Information before moving on
     Given the agent of this run is signed in
     When the agent opens onboarding step "Agent Information"
@@ -177,7 +178,7 @@ Feature: Producer Onboarding
 
   # ---------- Step 2: License and E&O ----------
 
-  @agentOnboarding @negative @PROD-01 @PROD-04 @tc-PJ-09 @tc-HOS-05
+  @agentOnboarding @tc-PJ-09 @tc-HOS-05
   Scenario: License and E&O requires a resident licence and the E&O details
     Given the agent of this run is signed in
     When the agent opens onboarding step "License and E&O"
@@ -195,7 +196,7 @@ Feature: Producer Onboarding
     Then the Add License dialog shows License Category, Entity, State, Type, Number and dates
     And the Add License dialog Save button stays disabled until the licence is complete
 
-  @agentOnboarding @negative @todo @PROD-04 @tc-PJ-23 @tc-PJ-31 @tc-PJ-32
+  @agentOnboarding @todo @tc-PJ-23 @tc-PJ-31 @tc-PJ-32
   Scenario: Past expiry dates and unsupported E&O files are refused during onboarding
     Given the agent of this run is signed in
     When the agent opens onboarding step "License and E&O"
@@ -204,7 +205,7 @@ Feature: Producer Onboarding
     When the agent uploads "src/test/resources/test-files/census-notes.txt" as the E&O evidence
     Then the E&O upload refuses the file type
 
-  @smoke @agentOnboarding @PROD-01 @PROD-04 @tc-PJ-10 @tc-HOS-06
+  @smoke @agentOnboarding @tc-PJ-10 @tc-HOS-06
   Scenario: Agent adds a resident licence and the E&O coverage
     Given the agent of this run is signed in
     When the agent opens onboarding step "License and E&O"
@@ -215,7 +216,7 @@ Feature: Producer Onboarding
     Then the onboarding opens on step "Agency Information"
 
   # Open DEV bug: after License and E&O is saved the agent status stays "invited" instead of "Incomplete".
-  @agentOnboarding @fail @PROD-03 @tc-PJ-20
+  @agentOnboarding @fail @tc-PJ-20
   Scenario: The agent status is Incomplete once License and E&O is saved
     Given the agent created earlier in this run
     And the Portal Admin is signed in
@@ -223,7 +224,7 @@ Feature: Producer Onboarding
 
   # ---------- Step 3: Agency Information ----------
 
-  @agentOnboarding @negative @PROD-01 @tc-HOS-07
+  @agentOnboarding @tc-HOS-07
   Scenario: Agency Information requires the agency and admin details
     Given the agent of this run is signed in
     When the agent opens onboarding step "Agency Information"
@@ -238,7 +239,7 @@ Feature: Producer Onboarding
     When the agent ticks Same as Principal Agent
     Then the agency admin details are copied from the agent
 
-  @agentOnboarding @todo @PROD-01 @AGCY-01 @tc-PJ-11
+  @agentOnboarding @todo @tc-PJ-11
   Scenario: The agency logo accepts every file type the page lists
     Given the agent of this run is signed in
     When the agent opens onboarding step "Agency Information"
@@ -246,7 +247,7 @@ Feature: Producer Onboarding
     When the agent uploads "src/test/resources/test-files/w9-form.pdf" as the agency logo
     Then the file is accepted, or PDF is not listed as supported
 
-  @smoke @agentOnboarding @PROD-01 @AGCY-02 @tc-PJ-12 @tc-HOS-07
+  @smoke @agentOnboarding @tc-PJ-12 @tc-HOS-07
   Scenario: Agent completes Agency Information with banking details and a W9
     Given the agent of this run is signed in
     When the agent opens onboarding step "Agency Information"
@@ -256,7 +257,7 @@ Feature: Producer Onboarding
 
   # ---------- Step 4: Background ----------
 
-  @agentOnboarding @PROD-01 @tc-PJ-13 @tc-HOS-07
+  @agentOnboarding @tc-PJ-13 @tc-HOS-07
   Scenario: Background questions must all be answered
     Given the agent of this run is signed in
     When the agent opens onboarding step "Background"
@@ -268,14 +269,14 @@ Feature: Producer Onboarding
 
   # ---------- Step 5: Terms & Conditions ----------
 
-  @agentOnboarding @todo @PROD-01 @tc-PJ-15
+  @agentOnboarding @todo @tc-PJ-15
   Scenario: The producer agreements show the agent's own details
     Given the agent of this run is signed in
     When the agent opens onboarding step "Terms & Conditions"
     And the agent opens the Corporate Agent Acknowledgement
     Then the agreement shows the agency name, address and today's date
 
-  @smoke @agentOnboarding @PROD-01 @PROD-03 @tc-PJ-14 @tc-PJ-16 @tc-PJ-20 @tc-HOS-08 @tc-HOS-09
+  @smoke @agentOnboarding @tc-PJ-14 @tc-PJ-16 @tc-PJ-20 @tc-HOS-08 @tc-HOS-09
   Scenario: Agent reviews the agreements, signs and completes onboarding
     Given the agent of this run is signed in
     When the agent opens onboarding step "Terms & Conditions"
@@ -292,26 +293,26 @@ Feature: Producer Onboarding
 
   # ---------- After onboarding ----------
 
-  @notifications @PROD-01 @EML-01 @tc-PJ-16
+  @notifications @tc-PJ-16
   Scenario: The agent receives the Onboarding Complete email
     Given the agent created earlier in this run
     Then the agent receives the email "Onboarding Complete: Start Selling Today"
 
-  @agentDetails @todo @PROD-07 @tc-PJ-52 @tc-AGENT_005
+  @agentDetails @todo @tc-PJ-52 @tc-AGENT_005
   Scenario: Agent Details shows the onboarding data in a readable format
     Given the agent created earlier in this run
     And the Portal Admin is signed in
     When the Portal Admin opens the agent record
     Then Date of Birth is shown as MM/DD/YYYY and Line of Business as plain text
 
-  @agentDetails @todo @AGCY-02 @tc-AGENCY_002
+  @agentDetails @todo @tc-AGENCY_002
   Scenario: The agency bank account and routing numbers are masked
     Given the agent created earlier in this run
     And the Portal Admin is signed in
     When the Portal Admin opens the agency of the agent
     Then only the last 4 digits of the routing and account numbers are shown
 
-  @agentDetails @todo @PROD-10 @tc-PJ-57 @tc-PJ-58
+  @agentDetails @todo @tc-PJ-57 @tc-PJ-58
   Scenario: The agent record lists the onboarding documents and the emails sent
     Given the agent created earlier in this run
     And the Portal Admin is signed in
@@ -322,7 +323,7 @@ Feature: Producer Onboarding
 
   # ---------- Agent Set-Up: onboarding completed on the agent's behalf ----------
 
-  @agentSetup @todo @PROD-08 @tc-PJ-47 @tc-SAN-011
+  @agentSetup @todo @tc-PJ-47 @tc-SAN-011
   Scenario: Portal Admin completes Steps 1 to 4 for a second agent with Agent Set-Up
     Given the Portal Admin is signed in
     And the Portal Admin adds a second agent from the test data
@@ -330,7 +331,7 @@ Feature: Producer Onboarding
     And the Portal Admin completes Agent Information, License and E&O, Agency Information and Background
     Then the second agent is listed in All Agents with status "Incomplete"
 
-  @agentSetup @todo @PROD-08 @tc-PJ-48
+  @agentSetup @todo @tc-PJ-48
   Scenario: Save and Send Invitation to Onboard sends the second agent to sign the terms
     Given the second agent created earlier in this run
     And the Portal Admin is signed in
@@ -338,7 +339,7 @@ Feature: Producer Onboarding
     Then the agent success page confirms the invitation to onboard
     And the second agent receives the email "It's Time To Onboard: Start Now"
 
-  @agentSetup @todo @PROD-08 @tc-PJ-49
+  @agentSetup @todo @tc-PJ-49
   Scenario: The second agent signs the terms and becomes Active
     Given the second agent created earlier in this run
     When the second agent activates the account from the invitation

@@ -9,7 +9,7 @@ import { PortalShell, WelcomeModal } from '../../pages/lstrust/auth-pages';
 import { portalAdmin } from '../../support/lstrust/credentials';
 import { waitForMessage } from '../../support/lstrust/mailbox';
 import { readRunState, resolveString, saveRunState } from '../../support/lstrust/test-data';
-import { evidence, pageObject, requireFromRun, scenario, signIn, signInCreatedUser } from './common.steps';
+import { evidence, onlyOncePerRun, pageObject, requireFromRun, scenario, signIn, signInCreatedUser } from './common.steps';
 
 const { Given, When, Then } = createBdd();
 
@@ -127,7 +127,8 @@ Then('the entered agent details are kept in the form', async () => {
   for (const id of Object.values(AgentInformationPage.FIELDS)) await expect(a.fieldError(id)).toHaveCount(0);
 });
 
-When('the Portal Admin saves the agent and sends the invitation', async ({ page }) => {
+When('the Portal Admin saves the agent and sends the invitation', async ({ page, $testInfo }) => {
+  onlyOncePerRun($testInfo, 'agentCreatedAt', 'Adding the agent');
   const createdAt = new Date();
   await agentInfo().saveAndSendButton.click();
   await expect(page, 'Save and Send Invitation opens the success page').toHaveURL(/\/agentflow\/invite-onboard-success/, { timeout: 60000 });
@@ -172,16 +173,23 @@ Given('the agent created earlier in this run', async ({ $testInfo }) => {
   requireFromRun($testInfo, 'agentEmail', 'Adding the agent');
 });
 
+// The second agent differs from the first only in the value under test. Each attempt gets its own email (and NPN or
+// suffix), so a retry tests the same thing again instead of being refused for the email the first attempt used.
+const attempt = (retry: number) => (retry ? `r${retry}` : '');
+// NPN prefixes in use: 92 this agent, 94 the end-to-end agent, 95 the downline agency. Each attempt of the
+// duplicate-suffix check gets its own, so it never clashes with them or with an earlier attempt.
+const OTHER_NPN_PREFIX = ['93', '96', '97'];
+
 When('the Portal Admin enters valid details for another agent with the same website suffix and saves', async ({ $testInfo }) => {
   const s = readRunState();
-  const other = { ...scenario.data.agent, firstName: 'Nora', lastName: 'Quinn', npn: s.agentNpn.replace(/^92/, '93'), email: scenario.data.agent.email.replace('+agent', '+agentdup'), websiteSuffix: s.agentSuffix };
+  const other = { ...scenario.data.agent, firstName: 'Nora', lastName: 'Quinn', npn: s.agentNpn.replace(/^92/, OTHER_NPN_PREFIX[$testInfo.retry] ?? '98'), email: scenario.data.agent.email.replace('+agent', `+agentdup${attempt($testInfo.retry)}`), websiteSuffix: s.agentSuffix };
   await agentInfo().fillNewAgent(other, file('logo'));
   await agentInfo().saveAndSendButton.click();
 });
 
-When('the Portal Admin enters valid details for another agent with the same NPN and saves', async () => {
+When('the Portal Admin enters valid details for another agent with the same NPN and saves', async ({ $testInfo }) => {
   const s = readRunState();
-  const other = { ...scenario.data.agent, firstName: 'Nora', lastName: 'Quinn', npn: s.agentNpn, email: scenario.data.agent.email.replace('+agent', '+agentnpn'), websiteSuffix: `${s.agentSuffix}-npn` };
+  const other = { ...scenario.data.agent, firstName: 'Nora', lastName: 'Quinn', npn: s.agentNpn, email: scenario.data.agent.email.replace('+agent', `+agentnpn${attempt($testInfo.retry)}`), websiteSuffix: `${s.agentSuffix}-npn${attempt($testInfo.retry)}` };
   await agentInfo().fillNewAgent(other, file('logo'));
   await agentInfo().saveAndSendButton.click();
 });

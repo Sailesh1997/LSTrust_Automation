@@ -1,22 +1,30 @@
+import path from 'path';
 import { expect, Page, TestInfo } from '@playwright/test';
 import { createBdd, DataTable } from 'playwright-bdd';
 import { PageRegistry } from '../../../main/page-registry';
 import { AbstractPage } from '../../../main/abstract-page';
 import { LsTrustLoginPage, PortalShell, WelcomeModal } from '../../pages/lstrust/auth-pages';
 import { portalAdmin, newAccountPassword } from '../../support/lstrust/credentials';
-import { DataSet, loadDataSet, readRunState } from '../../support/lstrust/test-data';
+import { DataSet, loadDataSet, readRunState, runId } from '../../support/lstrust/test-data';
 import { forgetSession, restoreSession, saveSession } from '../../support/lstrust/session-cache';
-import { routeDevRequests, waitForFirewallCoolDown } from '../../support/lstrust/dev-network';
+import { explainFailedWait, routeDevRequests, waitForFirewallCoolDown } from '../../support/lstrust/dev-network';
 
 const { Before, Given, When, Then } = createBdd();
 
 export const scenario: { data: DataSet } = { data: {} };
 
+/**
+ * Starts every scenario: waits out a recent firewall block, routes the portal's requests (cache + retries), registers
+ * the page objects and opens the portal. The generic web steps of src/main are not loaded for LS Trust, so this hook
+ * does their set-up itself, after the routing is in place, so the first page load is retried like every other.
+ */
 Before(async ({ page, $testInfo }) => {
   scenario.data = {};
   signedInAs = undefined;
   await waitForFirewallCoolDown($testInfo);
   await routeDevRequests(page);
+  await PageRegistry.init(page, path.join(__dirname, '../../pages'));
+  await page.goto('');
 });
 
 export function pageObject<T extends AbstractPage>(name: string): T {
@@ -33,6 +41,18 @@ export async function evidence(page: Page, testInfo: TestInfo, label: string): P
   const file = testInfo.outputPath(`${label.replace(/[^A-Za-z0-9]+/g, '-').toLowerCase()}.png`);
   await page.screenshot({ path: file, fullPage: process.env.EVIDENCE !== 'viewport' });
   await testInfo.attach(label, { path: file, contentType: 'image/png' });
+}
+
+/**
+ * Call just before an action that creates something in the portal (an agent, a group, an invitation, an account).
+ * If this run already did it (an earlier attempt of the same test, or an earlier run continued with the same
+ * LSTRUST_RUN_ID), doing it again would only be refused as a duplicate and hide the real problem, so the test stops
+ * here with a message that says so.
+ */
+export function onlyOncePerRun(testInfo: TestInfo, key: string, what: string): void {
+  if (readRunState()[key] === undefined) return;
+  const by = testInfo.retry ? 'by an earlier attempt of this test' : `by an earlier run with LSTRUST_RUN_ID=${runId()}`;
+  throw new Error(`${what} was already done in this run (${by}). Doing it again would create a duplicate, so this attempt stops here. The cause is the error of the first attempt.`);
 }
 
 export function requireFromRun(testInfo: TestInfo, key: string, what: string): any {
@@ -109,7 +129,11 @@ Then('the message {string} is shown', async ({ page, $testInfo }, message: strin
 
 Then('the welcome modal shows these tips:', async ({ page, $testInfo }, table: DataTable) => {
   const modal = pageObject<WelcomeModal>('Welcome Modal');
-  await expect(modal.modal, 'Welcome modal after first sign-in').toBeVisible({ timeout: 60000 });
+  await expect(modal.modal, 'Welcome modal after first sign-in')
+    .toBeVisible({ timeout: 60000 })
+    .catch(async (e) => {
+      throw await explainFailedWait(page, e);
+    });
   await expect(modal.title).toHaveText('Welcome to the LS Trust Portal!');
   for (const row of table.hashes()) {
     await expect(modal.modal, `Welcome tip "${row.tip}"`).toContainText(row.tip);

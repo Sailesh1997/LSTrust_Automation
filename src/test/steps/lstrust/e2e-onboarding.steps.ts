@@ -7,7 +7,7 @@ import {
 import { newAccountPassword } from '../../support/lstrust/credentials';
 import { waitForMessage, waitForOneTimeCode } from '../../support/lstrust/mailbox';
 import { readRunState, saveRunState } from '../../support/lstrust/test-data';
-import { evidence, pageObject, requireFromRun, scenario } from './common.steps';
+import { evidence, onlyOncePerRun, pageObject, requireFromRun, scenario } from './common.steps';
 
 const { Given, When, Then } = createBdd();
 
@@ -18,7 +18,8 @@ const coverage = () => pageObject<EnrollCoveragePage>('Enroll Coverage Page');
 const account = () => pageObject<EnrollAccountPage>('Enroll Account Page');
 const emailCode = () => pageObject<EnrollEmailCodePage>('Enroll Email Code Page');
 const details = () => pageObject<EnrollDetailsPage>('Enroll Details Page');
-const today = () => new Date().toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' });
+/** A date as Invited Agencies shows it (MM/DD/YYYY). */
+const listDate = (d: Date) => d.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' });
 
 // ---------- Chain prerequisites ----------
 
@@ -70,7 +71,8 @@ Then('the agency field {string} shows the message {string}', async ({ page, $tes
   await evidence(page, $testInfo, `invite agency - ${field}`);
 });
 
-When('the agent invites the downline agency from the test data', async ({ page }) => {
+When('the agent invites the downline agency from the test data', async ({ page, $testInfo }) => {
+  onlyOncePerRun($testInfo, 'agencyInvitedAt', 'Inviting the downline agency');
   const p = inviteAgency();
   const a = scenario.data.downlineAgency;
   await p.fillInvitation(a);
@@ -97,7 +99,8 @@ Then('the agency is listed in Invited Agencies with its principal agent and stat
   await expect(row).toContainText(`NPN ${a.agencyNpn}`);
   await expect(row).toContainText(`${a.principal.firstName} ${a.principal.lastName}`);
   await expect(row).toContainText(a.principal.email);
-  await expect(row).toContainText(today());
+  // The day the invitation was sent, not today: a run can pass midnight between sending and checking.
+  await expect(row).toContainText(listDate(new Date(readRunState().agencyInvitedAt)));
   await expect(row).toContainText(status);
   await evidence(page, $testInfo, 'invited agencies');
 });
@@ -201,7 +204,8 @@ Then("the account step asks for the consumer's name, email and mobile phone", as
   await expect(a.middleNameInput).not.toHaveAttribute('aria-required', 'true');
 });
 
-When('the consumer enters the account details from the test data and asks for the code', async () => {
+When('the consumer enters the account details from the test data and asks for the code', async ({ $testInfo }) => {
+  onlyOncePerRun($testInfo, 'consumerCodeRequestedAt', "Creating the consumer's account");
   const c = scenario.data.consumer;
   await account().enterAccount(c);
   const requestedAt = new Date();

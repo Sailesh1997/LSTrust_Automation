@@ -7,13 +7,34 @@ export type DataSet = Record<string, any>;
 const pad = (n: number) => String(n).padStart(2, '0');
 const mdy = (d: Date) => `${pad(d.getMonth() + 1)}/${pad(d.getDate())}/${d.getFullYear()}`;
 
+/**
+ * The run's name, set once per run in playwright.config.ts: YYMMDD-HHmmss, e.g. 261217-191230. It contains the year
+ * and the seconds, so it never comes back and two runs started in the same minute still differ.
+ */
 export function runId(): string {
   return process.env.LSTRUST_RUN_ID ?? 'local';
 }
 
+/** Start of the count behind runDigits(). */
+const RUN_NUMBER_EPOCH = Date.UTC(2026, 0, 1);
+
+/**
+ * An 8-digit number for this run, for fields with a fixed length (NPN = prefix + 8 digits, TIN and SSN = 1 + 8
+ * digits). It counts 10-second steps since 1 January 2026, so it does not repeat for 31 years. A run name in the
+ * older DDMM-HHmm form keeps its old digits, so an earlier run can still be continued with LSTRUST_RUN_ID.
+ */
+export function runDigits(): string {
+  const id = runId();
+  const m = id.match(/^(\d{2})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})$/);
+  if (!m) return id.replace(/\D/g, '');
+  const [yy, mo, dd, hh, mi, ss] = m.slice(1).map(Number);
+  const steps = Math.floor((Date.UTC(2000 + yy, mo - 1, dd, hh, mi, ss) - RUN_NUMBER_EPOCH) / 10_000);
+  return String(steps).padStart(8, '0');
+}
+
 export function resolveString(value: string): string {
   const id = runId();
-  const digits = id.replace(/\D/g, '');
+  const digits = runDigits();
   let out = value
     .replace(/\{RUN\}/g, id)
     .replace(/\{RUN_DIGITS\}/g, digits)
@@ -31,6 +52,7 @@ export function resolveString(value: string): string {
       const d = new Date();
       return mdy(new Date(d.getFullYear(), d.getMonth() + Number(n), which === 'FIRST' ? 1 : 15));
     })
+    .replace(/\{YEAR([+-]\d+)?\}/g, (_m, n) => String(new Date().getFullYear() + Number(n ?? 0)))
     .replace(/\{ENV:([A-Z0-9_]+)\}/g, (_m, name) => process.env[name] ?? '');
   out = out.replace(/\{PORTAL_ADMIN_EMAIL\}/g, () => portalAdmin().email);
   out = out.replace(/\{MAILBOX:([^}]+)\}/g, (_m, tag) => mailboxAlias(tag));

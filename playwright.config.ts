@@ -1,10 +1,11 @@
 import { defineConfig, devices } from '@playwright/test';
 import { cucumberReporter, defineBddConfig } from 'playwright-bdd'
 
-// LS Trust Portal suite: framework web steps + LS Trust domain steps. Scenarios tagged @todo are not generated.
+// LS Trust Portal suite: business-language steps only (the generic web steps of src/main/websteps are not used, and
+// their start-up is done by the LS Trust Before hook in common.steps.ts). Scenarios tagged @todo are not generated.
 const testDir = defineBddConfig({
   features: 'src/test/features/lstrust/**/*.feature',
-  steps: ['src/main/websteps/*.ts', 'src/test/steps/lstrust/**/*.ts'],
+  steps: ['src/test/steps/lstrust/**/*.ts'],
   outputDir: '.features-gen/lstrust',
   featuresRoot: 'src/test/features/lstrust',
   tags: 'not @todo',
@@ -23,11 +24,12 @@ dotenv.config({ path: path.resolve(__dirname, `src/test/resources/env/${envFile}
 // Optional, git-ignored overrides for local secrets (e.g. dev.local.env). CI passes these as environment variables.
 dotenv.config({ path: path.resolve(__dirname, `src/test/resources/env/${envFile}.local.env`), override: true, quiet: true });
 
-// One id per run, used to make LS Trust test data (group names, emails) unique.
+// One name per run (YYMMDD-HHmmss), used to make LS Trust test data (names, emails, NPNs) unique. It includes the year
+// and the seconds, so it never repeats. Set LSTRUST_RUN_ID yourself to continue an earlier run.
 if (!process.env.LSTRUST_RUN_ID) {
   const d = new Date();
   const p = (n: number) => String(n).padStart(2, '0');
-  process.env.LSTRUST_RUN_ID = `${p(d.getDate())}${p(d.getMonth() + 1)}-${p(d.getHours())}${p(d.getMinutes())}`;
+  process.env.LSTRUST_RUN_ID = `${p(d.getFullYear() % 100)}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
 }
 
 /**

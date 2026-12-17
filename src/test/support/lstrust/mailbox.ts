@@ -328,8 +328,27 @@ export async function waitForMessage(alias: string, subject: string, after: Date
   return pollMailbox(timeoutMs, `No email "${subject}" reached ${alias} within ${timeoutMs / 1000}s.`, async (mailbox) => (await mailbox.find(alias, after, wanted, 1))[0]);
 }
 
-export async function waitForOneTimeCode(alias: string, after: Date, timeoutMs = 120_000): Promise<string> {
-  return pollMailbox(timeoutMs, `No one-time code reached ${alias} within ${timeoutMs / 1000}s.`, async (mailbox) =>
-    (await mailbox.find(alias, after, () => true, 2)).flatMap((m) => m.codes)[0],
+/** Verification codes come in an email whose subject mentions a code ("One Time Authentication Code"). */
+const isCodeEmail = (subject: string) => /\bcode\b/i.test(subject);
+
+/**
+ * Codes already sent to `alias` (newest first). Read them before asking the portal for a new code, and pass them to
+ * waitForOneTimeCode: a scenario that ran just before (for example the wrong-code check) may have sent a code that the
+ * new request replaces, and that older email still falls inside the clock-skew window.
+ */
+export async function existingCodes(alias: string, after: Date): Promise<string[]> {
+  const mailbox = new MailboxReader();
+  try {
+    return (await mailbox.find(alias, after, isCodeEmail)).flatMap((m) => m.codes);
+  } finally {
+    mailbox.close();
+  }
+}
+
+/** Waits for a verification-code email to `alias` sent since `after` and returns its code, skipping codes in `exclude`. */
+export async function waitForOneTimeCode(alias: string, after: Date, exclude: string[] = [], timeoutMs = 120_000): Promise<string> {
+  const old = new Set(exclude);
+  return pollMailbox(timeoutMs, `No new one-time code reached ${alias} within ${timeoutMs / 1000}s.`, async (mailbox) =>
+    (await mailbox.find(alias, after, isCodeEmail)).flatMap((m) => m.codes).find((c) => !old.has(c)),
   );
 }

@@ -10,8 +10,13 @@ import { runId } from './test-data';
  * 1. Static files: every scenario starts a new browser with an empty cache, so it downloaded the portal's
  *    scripts, styles, fonts and images again. Those files are versioned (a new release gets new file names),
  *    so the first copy of each is kept in memory and served to later scenarios of the same worker.
- * 2. Blocked requests: a page or file that gets the 403 is retried within the navigation timeout. If it is still
- *    blocked, the time is recorded and the next scenario waits until the firewall has cooled down.
+ * 2. Blocked requests: a page, file or API call that gets the 403 is retried within the navigation timeout. The
+ *    firewall answers before the request reaches the portal, so repeating it (even a save) is safe. If it is still
+ *    blocked, the time is recorded and the next scenario waits until the firewall has cooled down. A request that
+ *    fails on the network (e.g. "network changed") is retried the same way.
+ * 3. Optional firewall exemption: when DEV_FIREWALL_HEADER is set ("Header-Name: value", agreed with the DEV team
+ *    and stored as a secret), it is added to the portal's own requests only, never to other sites, so the DEV
+ *    firewall can leave the test traffic out of its rate limit.
  */
 
 /** Waits before re-trying a blocked request: 10s + 20s stays inside the 60s navigation timeout. */
@@ -21,6 +26,18 @@ const RETRY_WAITS_MS = [10_000, 20_000];
 const COOL_DOWN_MS = 180_000;
 
 const STATIC_TYPES = new Set(['script', 'stylesheet', 'font', 'image']);
+/** Portal requests that are routed: pages, static files, API calls and the rest ("other", e.g. the web manifest). */
+const ROUTED_TYPES = new Set(['document', 'xhr', 'fetch', 'other', ...STATIC_TYPES]);
+/** API calls such as a census upload can take a while; the default route.fetch limit (30s) is too short for them. */
+const FETCH_TIMEOUT_MS = 120_000;
+
+/** The firewall exemption header from DEV_FIREWALL_HEADER ("Name: value"), or undefined when it is not set. */
+function firewallHeader(): [string, string] | undefined {
+  const raw = process.env.DEV_FIREWALL_HEADER?.trim();
+  const i = raw ? raw.indexOf(':') : -1;
+  if (!raw || i <= 0) return undefined;
+  return [raw.slice(0, i).trim().toLowerCase(), raw.slice(i + 1).trim()];
+}
 const MAX_CACHED_BYTES = 200 * 1024 * 1024;
 /** File names that carry a build hash with at least one digit, e.g. main-4f2a91c7.js or app.3e8b12d9a.css. */
 const HASHED_FILE = /[.-](?=[0-9A-Za-z_-]*\d)[0-9A-Za-z_-]{8,}\.(?:m?js|css|woff2?|ttf|otf|svg|png|jpe?g|gif|webp|ico)$/i;
@@ -85,22 +102,33 @@ function replayHeaders(response: APIResponse): Record<string, string> {
   return Object.fromEntries(Object.entries(response.headers()).filter(([name]) => !TRANSPORT_HEADERS.has(name.toLowerCase())));
 }
 
-/** Routes the page's DEV requests: versioned static files come from the cache, blocked pages and files are retried. */
+/** Routes the page's DEV requests: versioned static files come from the cache, blocked or failed requests are retried. */
 export async function routeDevRequests(page: Page): Promise<void> {
   await page.route(
     (url) => url.protocol === 'https:',
     async (route) => {
       const request = route.request();
       const type = request.resourceType();
-      // Only the portal's own pages and static files are handled; API calls and other sites go straight through.
-      if (new URL(request.url()).host !== portalHost() || (type !== 'document' && !STATIC_TYPES.has(type))) return route.fallback();
+      // Only the portal's own requests are handled; other sites (fonts, analytics) go straight through.
+      if (new URL(request.url()).host !== portalHost() || !ROUTED_TYPES.has(type)) return route.fallback();
       try {
         const cached = request.method() === 'GET' ? staticFiles.get(request.url()) : undefined;
         if (cached) return await route.fulfill(cached);
 
+        const exemption = firewallHeader();
+        const headers = exemption ? { ...(await request.allHeaders()), [exemption[0]]: exemption[1] } : undefined;
         for (let attempt = 0; ; attempt++) {
-          const response = await route.fetch().catch(() => undefined);
-          if (!response) return await route.fallback();
+          let response: APIResponse;
+          try {
+            response = await route.fetch({ headers, timeout: FETCH_TIMEOUT_MS });
+          } catch (e) {
+            // The scenario ended while the request was in flight: nothing is waiting for the answer any more.
+            if (page.isClosed() || /has been closed/i.test(String(e))) return;
+            if (attempt >= RETRY_WAITS_MS.length) return await route.abort('failed');
+            console.warn(`Request to ${request.url()} failed (${String(e).split('\n')[0].slice(0, 80)}) - retrying in ${RETRY_WAITS_MS[attempt] / 1000}s`);
+            await new Promise((r) => setTimeout(r, RETRY_WAITS_MS[attempt]));
+            continue;
+          }
           const body = await response.body();
           if (!isBlocked(response, body)) {
             if (isVersionedStaticFile(request, response) && cachedBytes + body.length <= MAX_CACHED_BYTES) {
@@ -119,7 +147,7 @@ export async function routeDevRequests(page: Page): Promise<void> {
         }
       } catch (e) {
         // The scenario ended (page closed) while this request was waiting; there is nothing left to answer.
-        if (page.isClosed()) return;
+        if (page.isClosed() || /has been closed/i.test(String(e))) return;
         throw e;
       }
     },
@@ -136,4 +164,21 @@ export async function waitForFirewallCoolDown(testInfo: TestInfo): Promise<void>
   testInfo.setTimeout(testInfo.timeout + remaining);
   console.warn(`DEV firewall blocked this run recently - waiting ${Math.ceil(remaining / 1000)}s before "${testInfo.title}".`);
   await new Promise((r) => setTimeout(r, remaining));
+}
+
+/**
+ * Explains a failed wait. When the page on screen is the DEV firewall's "403 Request blocked" page, the error says
+ * so (instead of "element not found") and the block is recorded, so the next scenario waits for the cool-down.
+ * Otherwise the address of the page that was open is added to the error.
+ */
+export async function explainFailedWait(page: Page, error: unknown): Promise<Error> {
+  const original = error instanceof Error ? error : new Error(String(error));
+  if (page.isClosed()) return original;
+  const blocked = await page.getByText('Request blocked', { exact: false }).first().isVisible().catch(() => false);
+  if (blocked) {
+    recordBlock();
+    return new Error(`DEV firewall blocked the page (403 "Request blocked") at ${page.url()}. This is the DEV rate limit, not a portal defect.\n${original.message}`);
+  }
+  original.message = `${original.message}\nPage open at the time: ${page.url()}`;
+  return original;
 }

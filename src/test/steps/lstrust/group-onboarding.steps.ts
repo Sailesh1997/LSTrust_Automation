@@ -8,7 +8,7 @@ import { portalAdmin } from '../../support/lstrust/credentials';
 import { waitForMessage } from '../../support/lstrust/mailbox';
 import { writeCensusFile, CensusMember } from '../../support/lstrust/census-file';
 import { readRunState, resolveString, runId, saveRunState } from '../../support/lstrust/test-data';
-import { evidence, pageObject, requireFromRun, scenario, signIn, signInCreatedUser } from './common.steps';
+import { evidence, onlyOncePerRun, pageObject, requireFromRun, scenario, signIn, signInCreatedUser } from './common.steps';
 
 const { Given, When, Then } = createBdd();
 
@@ -148,7 +148,8 @@ Then('the entered group details are kept in the form', async () => {
   for (const field of Object.values(AddGroupPage.FIELDS)) await expect(p.fieldError(field)).toHaveCount(0);
 });
 
-When('the Portal Admin sends the group to the Group Admin', async ({ page }) => {
+When('the Portal Admin sends the group to the Group Admin', async ({ page, $testInfo }) => {
+  onlyOncePerRun($testInfo, 'groupId', 'Creating the Hybrid group');
   const createdAt = new Date();
   await addGroup().sendToGroupButton.click();
   await expect(page, 'Send to Group opens the success page').toHaveURL(/\/groups\/hybrid\/invite-success\/[0-9a-f-]{36}/, { timeout: 60000 });
@@ -408,7 +409,8 @@ function memberWithProblem(column: string, value: string): CensusMember {
   const key = CENSUS_COLUMN[column];
   if (!key) throw new Error(`Unknown census column "${column}"`);
   const base: CensusMember = { ...scenario.data.memberWithoutEmail, email: resolveString('{MAILBOX:memberbad-{RUN}}') };
-  return { ...base, [key]: value };
+  // The value may hold a placeholder such as {YEAR+3}, so a date "in the future" stays in the future.
+  return { ...base, [key]: resolveString(value) };
 }
 
 When('the Group Admin uploads a census with the test members and one member with {string} set to {string}', async ({ page, $testInfo }, column: string, value: string) => {
@@ -474,7 +476,11 @@ When('the Group Admin uploads a census with the test members', async () => {
   await census().waitForUploadResult();
 });
 
-When('the Group Admin completes the set-up and confirms the invitations', async () => {
+When('the Group Admin completes the set-up and confirms the invitations', async ({ $testInfo }) => {
+  // These scenarios expect the portal to refuse because of the census. With Company Details or the enrollment dates
+  // missing it would refuse for that reason instead, and the scenario would pass without proving anything.
+  requireFromRun($testInfo, 'companyDetailsSaved', 'Completing Company Details');
+  requireFromRun($testInfo, 'enrollmentDatesSaved', 'Saving the open enrollment dates');
   const p = census();
   await p.completeSetupButton.click();
   await expect(p.confirmDialog).toBeVisible();
@@ -539,7 +545,8 @@ Then('the confirmation {string} is shown with Cancel and Complete Setup', async 
   await evidence(page, $testInfo, 'complete setup confirmation');
 });
 
-When('the Group Admin confirms Complete Setup', async () => {
+When('the Group Admin confirms Complete Setup', async ({ $testInfo }) => {
+  onlyOncePerRun($testInfo, 'setupConfirmedAt', 'Completing the Hybrid set-up');
   saveRunState({ setupConfirmedAt: new Date().toISOString() });
   await census().confirmCompleteButton.click();
 });

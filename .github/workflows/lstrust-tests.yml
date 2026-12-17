@@ -18,8 +18,13 @@ on:
         type: choice
         options: [dev]
         default: dev
+      feature:
+        description: 'Feature file to run'
+        type: choice
+        options: [all, producer-onboarding, group-onboarding, e2e-onboarding]
+        default: all
       tags:
-        description: 'Tag filter, e.g. @smoke, @regression, @e2e, @addAgent or @census. Leave empty to run everything.'
+        description: 'Tag filter, e.g. @smoke, @regression, @addAgent, @census or @tc-HY-22. Leave empty to run every test of the chosen feature.'
         type: string
         default: ''
 
@@ -70,6 +75,7 @@ jobs:
       MAILBOX_USER: ${{ secrets.MAILBOX_USER }}
       MAILBOX_APP_PASSWORD: ${{ secrets.MAILBOX_APP_PASSWORD }}
       TEST_MAILBOX: ${{ secrets.TEST_MAILBOX }}
+      DEV_FIREWALL_HEADER: ${{ secrets.DEV_FIREWALL_HEADER }}
     steps:
       - uses: actions/checkout@v5
 
@@ -87,20 +93,24 @@ jobs:
       - name: Run LS Trust tests
         env:
           EVENT_NAME: ${{ github.event_name }}
+          INPUT_FEATURE: ${{ github.event.inputs.feature }}
           INPUT_TAGS: ${{ github.event.inputs.tags }}
         run: |
-          # Pull requests run @smoke only (the chained @e2e suite runs nightly); nightly runs everything;
-          # manual runs use the "tags" input.
+          # Pull requests run the @smoke scenarios of Producer and Group Onboarding (the end-to-end chain runs nightly);
+          # nightly runs everything; manual runs use the "feature" and "tags" inputs.
           # One worker: parallel workers trip the DEV firewall rate limit ("403 Request blocked").
           # Switch to --workers=2 once the CI runners are allowlisted on the DEV firewall.
           npx bddgen
-          # A manual "@smoke" run matches the pull-request run: the @e2e smoke scenarios need the full chain before them.
-          if [ "$EVENT_NAME" = "pull_request" ] || [ "$INPUT_TAGS" = "@smoke" ]; then
-            npx playwright test --project=lstrust --workers=1 --grep "@smoke" --grep-invert "@e2e"
+          FILES=""
+          if [ -n "$INPUT_FEATURE" ] && [ "$INPUT_FEATURE" != "all" ]; then FILES="$INPUT_FEATURE"; fi
+          # A manual "@smoke" run of all features matches the pull-request run: the end-to-end smoke scenarios need
+          # the whole end-to-end chain before them.
+          if [ "$EVENT_NAME" = "pull_request" ] || { [ "$INPUT_TAGS" = "@smoke" ] && [ -z "$FILES" ]; }; then
+            npx playwright test producer-onboarding group-onboarding --project=lstrust --workers=1 --grep "@smoke"
           elif [ -n "$INPUT_TAGS" ]; then
-            npx playwright test --project=lstrust --workers=1 --grep "$INPUT_TAGS"
+            npx playwright test $FILES --project=lstrust --workers=1 --grep "$INPUT_TAGS"
           else
-            npx playwright test --project=lstrust --workers=1
+            npx playwright test $FILES --project=lstrust --workers=1
           fi
 
       - name: Publish execution summary

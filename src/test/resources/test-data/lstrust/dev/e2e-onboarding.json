@@ -20,15 +20,15 @@
     "entity": "Individual",
     "state": "Georgia",
     "number": "GE{RUN_DIGITS}",
-    "effectiveDate": "01-01-2026",
-    "expirationDate": "12-31-2027"
+    "effectiveDate": "01-01-{YEAR}",
+    "expirationDate": "12-31-{YEAR+1}"
   },
   "eo": {
     "carrierName": "Harbor Mutual",
     "policyNumber": "EE{RUN_DIGITS}",
     "policyholder": "Adrian Vance",
-    "effectiveDate": "01-01-2026",
-    "expirationDate": "12-31-2027"
+    "effectiveDate": "01-01-{YEAR}",
+    "expirationDate": "12-31-{YEAR+1}"
   },
   "agency": {
     "agencyName": "Vance Benefit Group",

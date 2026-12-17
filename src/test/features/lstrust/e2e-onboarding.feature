@@ -1,4 +1,4 @@
-@regression @e2e
+@regression
 Feature: End-to-end onboarding - Producer, Agency, Group and Consumer
   One chain on the LS Trust Portal, in dependency order:
     1. Producer - the Portal Admin adds a principal agent (Group and Individual business), who activates and completes onboarding.
@@ -71,7 +71,7 @@ Feature: End-to-end onboarding - Producer, Agency, Group and Consumer
     And the page explains the invited agency becomes a downline of the agent's agency
     And Send Invitation is disabled
 
-  @inviteAgency @negative
+  @inviteAgency
   Scenario Outline: Invite Agency refuses "<value>" in <field>
     Given the agent of this run is signed in
     And the agent opens Invite Agency
@@ -154,7 +154,7 @@ Feature: End-to-end onboarding - Producer, Agency, Group and Consumer
     When a consumer opens the agent's website
     Then the website offers a quote and a member login
 
-  @consumerEnrollment @negative
+  @consumerEnrollment
   Scenario: The quote asks four questions and flags each one left unanswered
     Given the agent of this run has completed onboarding
     When the consumer starts an enrollment on the agent's website
