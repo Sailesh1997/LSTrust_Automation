@@ -155,7 +155,7 @@ When('the Portal Admin sends the group to the Group Admin', async ({ page, $test
   await expect(page, 'Send to Group opens the success page').toHaveURL(/\/groups\/hybrid\/invite-success\/[0-9a-f-]{36}/, { timeout: 60000 });
   const groupId = page.url().split('/').pop();
   const d = scenario.data;
-  saveRunState({ groupId, gaEmail: d.groupAdmin.email, groupName: d.groupName, groupCreatedAt: createdAt.toISOString() });
+  saveRunState({ groupId, gaEmail: d.groupAdmin.email, groupName: d.groupName, groupCreatedAt: createdAt.toISOString(), effectiveDate: d.effectiveDate });
 });
 
 Then('the group success page confirms the new group and the invitation to the Group Admin', async ({ page, $testInfo }) => {
@@ -363,7 +363,7 @@ When('the Group Admin enters the open enrollment dates from the test data and cl
   await expect(p.startDateInput).toHaveValue(oe.startDate);
   await expect(p.endDateInput).toHaveValue(oe.endDate);
   await p.nextButton.click();
-  saveRunState({ enrollmentDatesSaved: true });
+  saveRunState({ enrollmentDatesSaved: true, openEnrollmentStart: oe.startDate, openEnrollmentEnd: oe.endDate });
 });
 
 Then('Member Census shows the upload area, the template link and the members table', async ({ page, $testInfo }) => {
@@ -521,7 +521,7 @@ Then('every test member is listed in the class {string}', async ({}, cls: string
     await expect(row).toContainText(m.email);
     await expect(row).toContainText(cls);
   }
-  saveRunState({ censusUploaded: true });
+  saveRunState({ censusUploaded: true, censusUploadedAt: new Date().toISOString(), censusMembers: members.map((m: any) => `${m.lastName}, ${m.firstName}`) });
 });
 
 Then('Member Census warns that a new upload replaces the current census', async () => {

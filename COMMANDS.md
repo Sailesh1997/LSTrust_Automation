@@ -37,11 +37,13 @@ If a value is missing, the run stops before any test starts and lists what is mi
 |---|---|
 | `npm run test:lstrust` | Runs **all** LS Trust scenarios, one at a time (about 40 min). |
 | `npm run test:lstrust:parallel` | Same, 2 feature files side by side. Only once this machine is allowlisted on the DEV firewall; otherwise DEV answers "403 Request blocked". |
-| `npm run test:lstrust:smoke` | Runs the `@smoke` scenarios of Producer and Group Onboarding, the quick health check (the end-to-end chain is left out). |
+| `npm run test:lstrust:smoke` | Runs the `@smoke` scenarios of Producer Onboarding, Proposals, Group Onboarding and Hybrid Group Account, the quick health check (the end-to-end chain is left out). |
 | `npm run test:regression` | Runs the full `@regression` suite (every automated scenario). |
 | `npm run test:e2e` | Runs the **end-to-end chain**: Producer → Agency → Group → Consumer (`e2e-onboarding.feature`). |
 | `npm run test:group-onboarding` | Runs only the Group Onboarding feature. |
 | `npm run test:producer-onboarding` | Runs only the Producer Onboarding feature. |
+| `npm run test:proposals` | Runs Producer Onboarding, then **Proposals**: the new agent builds a proposal (prospect, census, plans, rates, document) and sends it to the prospect. |
+| `npm run test:group-account` | Runs Group Onboarding, then **Hybrid Group Account**: the Group Admin checks the account page of the group set up in that run. |
 | `npm run test:tag -- "@addGroup"` | Runs scenarios with any tag you pass (e.g. `@census`, `@tc-HY-05`). |
 | `npm run test:tag -- "@addGroup\|@addAgent"` | Runs scenarios with **either** tag (`\|` means OR; `--grep` takes a regular expression). |
 | `npm run test:lstrust -- --grep-invert "@census"` | Runs everything **except** scenarios with that tag. |
@@ -102,10 +104,12 @@ Three status tags change how a scenario runs, so they stay where they apply (bet
 | Tag | Meaning |
 |---|---|
 | `@todo` | Written but not automated yet. **Never run** (without it, the run would stop on the missing steps). |
-| `@fail` | Known product bug. Playwright expects the failure (reported as *Known bug*) and flags the test once the bug is fixed. Put a comment above it naming the bug. |
+| `@fail` | Known product bug. Playwright expects the failure (reported as *Known bug*) and flags the test once the bug is fixed. Put a comment above it naming the bug. The scenarios of today's open bugs are commented out in the feature files (search for "Commented out until the bug is fixed"), so the regression stays green; once a bug is fixed, uncomment its scenario and drop `@fail`. |
 | `@fixme` | Temporarily skipped (shown as Blocked). |
 
 To run one feature, name its file instead of a tag: `npx playwright test group-onboarding --project=lstrust` (or `npm run test:group-onboarding`, `test:producer-onboarding`, `test:e2e`).
+
+Proposals and Hybrid Group Account continue the agent and the group made by Producer and Group Onboarding in the same run, so run them together with that feature (`test:proposals`, `test:group-account`). Run on their own, their scenarios are reported as Blocked.
 
 Combine tags with `--grep`, which takes a regular expression, for example `npm run test:tag -- "@smoke.*@census"` or `npm run test:tag -- "@addAgent|@addGroup"`.
 

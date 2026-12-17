@@ -1,0 +1,46 @@
+{
+  "_comment": "Added to the producer-onboarding data: the proposal is created by the agent that Producer Onboarding added in the same run.",
+  "prospect": {
+    "effectiveDate": "{FIRST_OF_MONTH+2}",
+    "groupName": "Seabreeze Pediatrics {RUN}",
+    "addressSearch": "410 Abercorn St",
+    "addressSuggestion": "410 Abercorn Street, Savannah, GA, USA",
+    "city": "Savannah",
+    "stateCode": "GA",
+    "zipCode": "31401",
+    "industry": "Healthcare",
+    "eligibleEmployeeCount": "12",
+    "contact": {
+      "firstName": "Paula",
+      "lastName": "Prescott",
+      "title": "Practice Manager",
+      "email": "{MAILBOX:prospect{RUN}}",
+      "phone": "9125550111"
+    },
+    "proposalName": "Seabreeze Pediatrics {RUN} Proposal"
+  },
+  "employees": [
+    {
+      "firstName": "Owen",
+      "lastName": "Hartley",
+      "dateOfBirth": "04/12/1985",
+      "sex": "Male",
+      "zipCode": "31401",
+      "state": "Georgia",
+      "stateCode": "GA",
+      "spouse": { "dateOfBirth": "06/20/1987", "sex": "Female" },
+      "children": 1
+    },
+    {
+      "firstName": "Iris",
+      "lastName": "Calloway",
+      "dateOfBirth": "09/03/1992",
+      "sex": "Female",
+      "zipCode": "31401",
+      "state": "Georgia",
+      "stateCode": "GA",
+      "children": 0
+    }
+  ],
+  "bundles": ["Cigna Essential Care", "Base MEC"]
+}

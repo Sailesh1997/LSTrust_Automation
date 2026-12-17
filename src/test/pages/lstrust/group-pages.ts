@@ -103,13 +103,28 @@ export class GroupInviteSuccessPage extends BasePage {
 
 @webPage
 export class GroupAccountPage extends BasePage {
-  readonly accountName = this.page.getByTestId('accountName');
+  readonly accountName = this.page.getByTestId('viewAccountHeaderCard').getByTestId('accountName');
   readonly accountStatus = this.page.getByTestId('accountStatus');
   readonly effectiveDate = this.page.getByTestId('accountMeta_effective');
   readonly agent = this.page.getByTestId('accountMeta_agent');
   readonly businessAddress = this.page.getByTestId('businessAddress');
   readonly groupAdminName = this.page.getByTestId('groupAdminName_0');
   readonly companyPhone = this.page.getByTestId('companyPhone');
+  readonly groupNumber = this.page.getByTestId('accountMeta_groupId');
+  readonly planYear = this.page.getByTestId('viewAccountHeaderCard').getByTestId('planYear').first();
+  readonly enrollmentJourney = this.page.getByTestId('groupOnboardingTimeline');
+  readonly completedMilestones = this.page.getByTestId('timelineRow_DONE');
+  readonly upcomingMilestones = this.page.getByTestId('timelineRow_UPCOMING');
+  readonly mailingAddress = this.page.getByTestId('companyMailingAddress');
+  readonly organizationType = this.page.getByTestId('organizationType');
+  readonly federalTaxId = this.page.getByTestId('federalTaxID');
+  readonly groupIdDetail = this.page.getByTestId('groupId');
+  readonly enrollmentMethod = this.page.getByTestId('enrollment_method');
+  readonly brokerAgentName = this.page.getByTestId('agentName');
+  readonly addMemberManuallyButton = this.page.getByRole('button', { name: 'Add Member Manually', exact: true });
+  readonly addMembersFromFileButton = this.page.getByRole('button', { name: 'Add Members from Census File', exact: true });
+  readonly senderEmailSetup = this.page.getByTestId('senderEmailSetup');
+  readonly useMyEmailButton = this.page.getByTestId('useMyEmail');
 
   name(): string {
     return 'Group Account Page';
@@ -118,6 +133,14 @@ export class GroupAccountPage extends BasePage {
   async open(groupId: string): Promise<void> {
     await this.page.goto(`/view-account/${groupId}`);
     await this.accountName.waitFor();
+  }
+
+  tab(name: string) {
+    return this.page.getByRole('navigation').getByRole('button', { name, exact: true });
+  }
+
+  tableRow(text: string) {
+    return this.page.getByTestId('tableCard').locator('tbody tr').filter({ hasText: text });
   }
 }
 

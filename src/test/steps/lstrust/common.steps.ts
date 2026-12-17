@@ -5,7 +5,7 @@ import { PageRegistry } from '../../../main/page-registry';
 import { AbstractPage } from '../../../main/abstract-page';
 import { LsTrustLoginPage, PortalShell, WelcomeModal } from '../../pages/lstrust/auth-pages';
 import { portalAdmin, newAccountPassword } from '../../support/lstrust/credentials';
-import { DataSet, loadDataSet, readRunState, runId } from '../../support/lstrust/test-data';
+import { DataSet, loadDataSet, readDataSet, readRunState, runId } from '../../support/lstrust/test-data';
 import { forgetSession, restoreSession, saveSession } from '../../support/lstrust/session-cache';
 import { explainFailedWait, routeDevRequests, waitForFirewallCoolDown } from '../../support/lstrust/dev-network';
 
@@ -103,6 +103,11 @@ export async function signInCreatedUser(page: Page, email: string): Promise<void
 
 Given('the {string} test data is loaded', async ({}, setName: string) => {
   scenario.data = loadDataSet(setName);
+});
+
+// Adds a second data set to the one loaded; the run state stays that of the first (the feature this one continues).
+Given('the {string} test data is added', async ({}, setName: string) => {
+  scenario.data = { ...scenario.data, ...readDataSet(setName) };
 });
 
 Given('the Portal Admin is signed in', async ({ page }) => {

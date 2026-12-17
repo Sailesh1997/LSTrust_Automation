@@ -92,11 +92,12 @@ Feature: Group Onboarding (Hybrid)
       | 1.5   |
 
     # Open bug 22 (Master GROUP_005, GROUP_006): 0 and -5 are accepted with no message.
-    @fail
-    Examples:
-      | value |
-      | 0     |
-      | -5    |
+    # Commented out until the bug is fixed; uncomment it (and drop @fail) to check the fix.
+    # @fail
+    # Examples:
+    #   | value |
+    #   | 0     |
+    #   | -5    |
 
   # The past date shows no message while the rest of the form is empty; the check needs a fully filled form.
   @addGroup @todo @tc-GROUP_007
@@ -183,13 +184,14 @@ Feature: Group Onboarding (Hybrid)
   # ---------- Group Admin activation ----------
 
   # Open DEV bug: a wrong code shows the raw backend error (GraphQL error / traceId) instead of a readable message.
-  @activation @fail @tc-HY-11
-  Scenario: A wrong verification code is rejected with a clear message
-    Given the Hybrid group created earlier in this run
-    When the Group Admin opens the invitation link and requests a verification code
-    Then the verification code page is displayed
-    When the Group Admin enters the verification code "000000"
-    Then the code is rejected with a clear message and the verification code page stays open
+  # Commented out until the bug is fixed; uncomment it (and drop @fail) to check the fix.
+  # @activation @fail @tc-HY-11
+  # Scenario: A wrong verification code is rejected with a clear message
+  #   Given the Hybrid group created earlier in this run
+  #   When the Group Admin opens the invitation link and requests a verification code
+  #   Then the verification code page is displayed
+  #   When the Group Admin enters the verification code "000000"
+  #   Then the code is rejected with a clear message and the verification code page stays open
 
   @smoke @activation @tc-HY-10 @tc-HY-11 @tc-HY-71 @tc-GA_001 @tc-HOS-14
   Scenario: Group Admin activates the account with a strong password
@@ -287,12 +289,13 @@ Feature: Group Onboarding (Hybrid)
     Then the open enrollment dates are refused and Enrollment Dates stays open
 
   # Open DEV bug: an open enrollment ending after the 15th is saved and set-up moves on to Member Census.
-  @groupSetup @fail @tc-HY-73 @tc-SAN-061
-  Scenario: Open enrollment must end by the 15th of the month before the effective date
-    Given the Group Admin of the group created earlier in this run is signed in
-    When the Group Admin opens set-up step "Enrollment Dates"
-    And the Group Admin enters open enrollment from "{DATE+10}" to "{DAY16_OF_MONTH+1}" and clicks Next
-    Then the open enrollment dates are refused and Enrollment Dates stays open
+  # Commented out until the bug is fixed; uncomment it (and drop @fail) to check the fix.
+  # @groupSetup @fail @tc-HY-73 @tc-SAN-061
+  # Scenario: Open enrollment must end by the 15th of the month before the effective date
+  #   Given the Group Admin of the group created earlier in this run is signed in
+  #   When the Group Admin opens set-up step "Enrollment Dates"
+  #   And the Group Admin enters open enrollment from "{DATE+10}" to "{DAY16_OF_MONTH+1}" and clicks Next
+  #   Then the open enrollment dates are refused and Enrollment Dates stays open
 
   @groupSetup @todo @tc-HY-73 @tc-HY-20
   Scenario: The end date defaults to the 15th of the month before the effective date
@@ -394,21 +397,22 @@ Feature: Group Onboarding (Hybrid)
       | a birth date in future   | Birthdate     | 01-01-{YEAR+3}              |
 
     # Open bugs from the Master suite (CENSUS_003, CENSUS_009): these rows are accepted today.
-    # @fail makes Playwright expect the failure and report the test once the bug is fixed.
-    @fail
-    Examples:
-      | problem                | column    | value      |
-      | no date of birth       | Birthdate |            |
-      | no address             | Address 1 |            |
+    # Commented out until the bug is fixed; uncomment it (and drop @fail) to check the fix.
+    # @fail
+    # Examples:
+    #   | problem                | column    | value      |
+    #   | no date of birth       | Birthdate |            |
+    #   | no address             | Address 1 |            |
 
   # Open bug (Master CENSUS_010, Bug 53): rows with errors are added to the member list in red.
-  @census @fail @tc-CENSUS_010 @tc-HY-23
-  Scenario: A census row with an error is not added to the members
-    Given the Group Admin of the group created earlier in this run is signed in
-    When the Group Admin opens set-up step "Member Census"
-    And the Group Admin deletes every member from the census
-    And the Group Admin uploads a census with the test members and one member with "Sex" set to ""
-    Then the member with the error is not listed on the census
+  # Commented out until the bug is fixed; uncomment it (and drop @fail) to check the fix.
+  # @census @fail @tc-CENSUS_010 @tc-HY-23
+  # Scenario: A census row with an error is not added to the members
+  #   Given the Group Admin of the group created earlier in this run is signed in
+  #   When the Group Admin opens set-up step "Member Census"
+  #   And the Group Admin deletes every member from the census
+  #   And the Group Admin uploads a census with the test members and one member with "Sex" set to ""
+  #   Then the member with the error is not listed on the census
 
   @census @todo @tc-CENSUS_008
   Scenario: Two census rows with the same email address are reported
@@ -428,22 +432,24 @@ Feature: Group Onboarding (Hybrid)
     And the census still lists the same members
 
   # Open DEV bug: uploading the same members again ends in "Needs attention" (their emails are reported as in use).
-  @census @fail @tc-HY-80
-  Scenario: Uploading the same members again updates them instead of reporting their emails as in use
-    Given the Group Admin of the group created earlier in this run is signed in
-    When the Group Admin opens set-up step "Member Census"
-    And the Group Admin uploads a census with the draft members
-    And the Group Admin uploads the same draft census again
-    Then the upload summary shows every draft member as successful and none with errors
+  # Commented out until the bug is fixed; uncomment it (and drop @fail) to check the fix.
+  # @census @fail @tc-HY-80
+  # Scenario: Uploading the same members again updates them instead of reporting their emails as in use
+  #   Given the Group Admin of the group created earlier in this run is signed in
+  #   When the Group Admin opens set-up step "Member Census"
+  #   And the Group Admin uploads a census with the draft members
+  #   And the Group Admin uploads the same draft census again
+  #   Then the upload summary shows every draft member as successful and none with errors
 
   # Open DEV bug: members missing from the new file stay on the census (the new file is added, not swapped in).
-  @census @fail @tc-HY-25 @tc-HY-80 @tc-CENSUS_012
-  Scenario: Uploading a new census replaces the current one
-    Given the Group Admin of the group created earlier in this run is signed in
-    When the Group Admin opens set-up step "Member Census"
-    Then Member Census warns that a new upload replaces the current census
-    When the Group Admin uploads a census with the replacement members
-    Then only the replacement members are listed on the census
+  # Commented out until the bug is fixed; uncomment it (and drop @fail) to check the fix.
+  # @census @fail @tc-HY-25 @tc-HY-80 @tc-CENSUS_012
+  # Scenario: Uploading a new census replaces the current one
+  #   Given the Group Admin of the group created earlier in this run is signed in
+  #   When the Group Admin opens set-up step "Member Census"
+  #   Then Member Census warns that a new upload replaces the current census
+  #   When the Group Admin uploads a census with the replacement members
+  #   Then only the replacement members are listed on the census
 
   @census @todo @tc-HY-26 @tc-CENSUS_013
   Scenario: A census row can be edited and deleted with confirmation

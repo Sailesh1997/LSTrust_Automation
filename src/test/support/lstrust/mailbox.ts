@@ -8,6 +8,8 @@ export interface MailMessage {
   links: string[];
   codes: string[];
   text: string;
+  /** File names of the attachments. */
+  attachments: string[];
 }
 
 /** Mailbox login from MAILBOX_USER and MAILBOX_APP_PASSWORD (a Gmail app password; spaces are ignored). */
@@ -41,6 +43,7 @@ async function parse(source: Buffer): Promise<MailMessage> {
     links: [...new Set((raw.match(/https?:\/\/[^\s"'<>]+/g) ?? []).map((l) => l.replace(/&amp;/g, '&')))],
     codes: plain.match(/(?<!\d)\d{6}(?!\d)/g) ?? [],
     text: plain.replace(/\s+/g, ' ').trim(),
+    attachments: mail.attachments.map((a) => a.filename ?? ''),
   };
 }
 

@@ -76,6 +76,14 @@ let stateScope = 'default';
 
 export function loadDataSet(name: string): DataSet {
   stateScope = name;
+  return readDataSet(name);
+}
+
+/**
+ * Reads a test-data set without changing which run state the feature uses. A feature that continues another one
+ * (Proposals continues Producer Onboarding) loads that feature's set first, then adds its own with this.
+ */
+export function readDataSet(name: string): DataSet {
   const env = process.env.ENV ?? 'dev';
   const file = path.resolve(process.cwd(), 'src/test/resources/test-data/lstrust', env, `${name}.json`);
   if (!fs.existsSync(file)) throw new Error(`Test data set "${name}" not found for ENV "${env}" (${file}).`);
