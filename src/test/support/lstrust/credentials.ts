@@ -36,8 +36,8 @@ function labelledValue(label: RegExp): string | undefined {
 }
 
 export function portalAdmin(): Credential {
-  const email = process.env.PORTAL_ADMIN_EMAIL ?? labelledValue(/^(email|username|user|login)/i);
-  const password = process.env.PORTAL_ADMIN_PASSWORD ?? labelledValue(/^password/i);
+  const email = process.env.PORTAL_ADMIN_EMAIL || labelledValue(/^(email|username|user|login)/i);
+  const password = process.env.PORTAL_ADMIN_PASSWORD || labelledValue(/^password/i);
   if (!email || !password) {
     throw new Error('PORTAL_ADMIN_EMAIL and PORTAL_ADMIN_PASSWORD are not set.');
   }
@@ -56,7 +56,8 @@ export function newAccountPassword(): string {
 }
 
 export function mailboxAlias(tag: string): string {
-  const base = process.env.TEST_MAILBOX ?? portalAdmin().email;
+  // || not ??: GitHub Actions passes an optional secret that is not set as an empty string.
+  const base = process.env.TEST_MAILBOX || portalAdmin().email;
   const [local, domain] = base.split('@');
   return `${local.split('+')[0]}+${tag}@${domain}`;
 }
