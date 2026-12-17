@@ -1,0 +1,135 @@
+{
+  "_comment": "End-to-end chain: producer -> downline agency -> Hybrid group sold by that producer -> consumer enrolling on the producer's website. Placeholders are resolved per run (see support/lstrust/test-data.ts).",
+
+  "agent": {
+    "firstName": "Adrian",
+    "lastName": "Vance",
+    "npn": "94{RUN_DIGITS}",
+    "dateOfBirth": "07/22/1983",
+    "email": "{MAILBOX:e2eagent{RUN}}",
+    "mobilePhone": "9125552450",
+    "websiteSuffix": "adrian-vance-{RUN_LETTERS}",
+    "address1": "15 Bull St",
+    "city": "Savannah",
+    "state": "Georgia",
+    "zipCode": "31401",
+    "linesOfBusiness": ["Group", "Individual"]
+  },
+  "existingUserEmail": "{PORTAL_ADMIN_EMAIL}",
+  "license": {
+    "entity": "Individual",
+    "state": "Georgia",
+    "number": "GE{RUN_DIGITS}",
+    "effectiveDate": "01-01-2026",
+    "expirationDate": "12-31-2027"
+  },
+  "eo": {
+    "carrierName": "Harbor Mutual",
+    "policyNumber": "EE{RUN_DIGITS}",
+    "policyholder": "Adrian Vance",
+    "effectiveDate": "01-01-2026",
+    "expirationDate": "12-31-2027"
+  },
+  "agency": {
+    "agencyName": "Vance Benefit Group",
+    "accountHolder": "Adrian Vance",
+    "routingNumber": "110000000",
+    "accountNumber": "000123456789"
+  },
+  "signatureName": "Adrian Vance",
+  "files": {
+    "logo": "src/test/resources/test-files/agency-logo.png",
+    "evidenceOfCoverage": "src/test/resources/test-files/evidence-of-coverage.pdf",
+    "w9": "src/test/resources/test-files/w9-form.pdf"
+  },
+
+  "downlineAgency": {
+    "agencyName": "Brightline Benefit Partners {RUN}",
+    "agencyNpn": "95{RUN_DIGITS}",
+    "principal": {
+      "firstName": "Maya",
+      "lastName": "Okafor",
+      "email": "{MAILBOX:e2eagency{RUN}}"
+    }
+  },
+
+  "effectiveDate": "{FIRST_OF_MONTH+2}",
+  "groupName": "Seaside Physio {RUN}",
+  "eligibleMemberCount": "2",
+  "address1": "410 Abercorn St",
+  "city": "Savannah",
+  "state": "Georgia",
+  "stateCode": "GA",
+  "zipCode": "31401",
+  "groupAdmin": {
+    "firstName": "Nina",
+    "lastName": "Harlow",
+    "title": "Practice Manager",
+    "email": "{MAILBOX:e2egadmin{RUN}}",
+    "phone": "9125552390"
+  },
+  "companyDetails": {
+    "organizationType": "Corporation",
+    "tin": "6{RUN_DIGITS}"
+  },
+  "openEnrollment": {
+    "startDate": "{DATE+10}",
+    "endDate": "{MID_OF_MONTH+1}"
+  },
+  "members": [
+    {
+      "firstName": "Leo",
+      "lastName": "Marsh",
+      "birthDate": "03-09-1990",
+      "email": "{MAILBOX:e2emember1-{RUN}}",
+      "hireDate": "02-01-2022",
+      "sex": "Male",
+      "maritalStatus": "Single",
+      "mobilePhone": "(912) 555-2411",
+      "address1": "410 Abercorn St",
+      "city": "Savannah",
+      "state": "GA",
+      "zipCode": "31401"
+    },
+    {
+      "firstName": "Ruth",
+      "lastName": "Calder",
+      "birthDate": "12-01-1987",
+      "email": "{MAILBOX:e2emember2-{RUN}}",
+      "hireDate": "08-15-2021",
+      "sex": "Female",
+      "maritalStatus": "Married",
+      "mobilePhone": "(912) 555-2412",
+      "address1": "410 Abercorn St",
+      "city": "Savannah",
+      "state": "GA",
+      "zipCode": "31401"
+    }
+  ],
+
+  "consumer": {
+    "quote": {
+      "zipCode": "31401",
+      "dateOfBirth": "01/15/1985",
+      "gender": "Male",
+      "cover": "Just me",
+      "livingIn": "GA 31401"
+    },
+    "plan": "Base Plan",
+    "firstName": "Owen",
+    "lastName": "Prescott",
+    "email": "{MAILBOX:e2econsumer{RUN}}",
+    "mobilePhone": "9125552477",
+    "details": {
+      "sex": "Male",
+      "maritalStatus": "Single",
+      "minimumEssentialCoverage": "No",
+      "usCitizen": "Yes",
+      "ssn": "5{RUN_DIGITS}",
+      "street": "410 Abercorn St",
+      "city": "Savannah",
+      "zipCode": "31401"
+    },
+    "nextStepAfterDetails": "Review"
+  }
+}

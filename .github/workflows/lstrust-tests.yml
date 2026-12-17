@@ -1,0 +1,128 @@
+name: LS Trust Portal Tests
+
+on:
+  # Pull requests to main: static checks + @smoke scenarios against DEV.
+  pull_request:
+    branches: [main]
+  # Pushes to main / QA branches: static checks only (no portal data is created).
+  push:
+    branches: [main, 'qa/**']
+  # Nightly full regression (02:30 UTC, Mon-Fri). Runs from the default branch only.
+  schedule:
+    - cron: '30 2 * * 1-5'
+  # Manual run from the Actions tab.
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Environment file to use (src/test/resources/env/<name>.env)'
+        type: choice
+        options: [dev]
+        default: dev
+      tags:
+        description: 'Tag filter, e.g. @smoke, @regression, @e2e, @addAgent or @census. Leave empty to run everything.'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Type check & BDD generation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Generate BDD tests (fails on missing or duplicate steps)
+        run: npx bddgen
+
+      - name: List LS Trust tests
+        run: npx playwright test --project=lstrust --list
+
+  e2e:
+    name: E2E (${{ github.event.inputs.environment || 'dev' }})
+    needs: validate
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    # Scenarios share data within a run, so never run two suites against the same environment at once.
+    concurrency:
+      group: lstrust-e2e-${{ github.event.inputs.environment || 'dev' }}
+      cancel-in-progress: false
+    env:
+      CI: true
+      ENV: ${{ github.event.inputs.environment || 'dev' }}
+      PORTAL_ADMIN_EMAIL: ${{ secrets.PORTAL_ADMIN_EMAIL }}
+      PORTAL_ADMIN_PASSWORD: ${{ secrets.PORTAL_ADMIN_PASSWORD }}
+      LSTRUST_QA_PASSWORD: ${{ secrets.LSTRUST_QA_PASSWORD }}
+      MAILBOX_USER: ${{ secrets.MAILBOX_USER }}
+      MAILBOX_APP_PASSWORD: ${{ secrets.MAILBOX_APP_PASSWORD }}
+      TEST_MAILBOX: ${{ secrets.TEST_MAILBOX }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run LS Trust tests
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_TAGS: ${{ github.event.inputs.tags }}
+        run: |
+          # Pull requests run @smoke only (the chained @e2e suite runs nightly); nightly runs everything;
+          # manual runs use the "tags" input.
+          # One worker: parallel workers trip the DEV firewall rate limit ("403 Request blocked").
+          # Switch to --workers=2 once the CI runners are allowlisted on the DEV firewall.
+          npx bddgen
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            npx playwright test --project=lstrust --workers=1 --grep "@smoke" --grep-invert "@e2e"
+          elif [ -n "$INPUT_TAGS" ]; then
+            npx playwright test --project=lstrust --workers=1 --grep "$INPUT_TAGS"
+          else
+            npx playwright test --project=lstrust --workers=1
+          fi
+
+      - name: Publish execution summary
+        if: always()
+        run: |
+          if [ -f reports/execution-summary.md ]; then
+            cat reports/execution-summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-${{ github.run_number }}
+          path: playwright-report/
+          retention-days: 14
+
+      - name: Upload JUnit results and traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-${{ github.run_number }}
+          path: |
+            reports/
+            test-results/
+          retention-days: 14

@@ -1,0 +1,1 @@
+This plain text file is used to check that census and E&O uploads refuse file types other than the supported ones.

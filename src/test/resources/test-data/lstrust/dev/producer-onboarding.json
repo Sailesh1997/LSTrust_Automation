@@ -1,0 +1,42 @@
+{
+  "agent": {
+    "firstName": "Clara",
+    "lastName": "Mendes",
+    "npn": "92{RUN_DIGITS}",
+    "dateOfBirth": "04/18/1986",
+    "email": "{MAILBOX:agent{RUN}}",
+    "mobilePhone": "9125552450",
+    "websiteSuffix": "clara-mendes-{RUN_LETTERS}",
+    "address1": "22 Drayton St",
+    "city": "Savannah",
+    "state": "Georgia",
+    "zipCode": "31401"
+  },
+  "existingUserEmail": "{PORTAL_ADMIN_EMAIL}",
+  "license": {
+    "entity": "Individual",
+    "state": "Georgia",
+    "number": "GA{RUN_DIGITS}",
+    "effectiveDate": "01-01-2026",
+    "expirationDate": "12-31-2027"
+  },
+  "eo": {
+    "carrierName": "Harbor Mutual",
+    "policyNumber": "EO{RUN_DIGITS}",
+    "policyholder": "Clara Mendes",
+    "effectiveDate": "01-01-2026",
+    "expirationDate": "12-31-2027"
+  },
+  "agency": {
+    "agencyName": "Mendes Benefit Partners",
+    "accountHolder": "Clara Mendes",
+    "routingNumber": "110000000",
+    "accountNumber": "000123456789"
+  },
+  "signatureName": "Clara Mendes",
+  "files": {
+    "logo": "src/test/resources/test-files/agency-logo.png",
+    "evidenceOfCoverage": "src/test/resources/test-files/evidence-of-coverage.pdf",
+    "w9": "src/test/resources/test-files/w9-form.pdf"
+  }
+}

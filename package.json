@@ -1,0 +1,36 @@
+{
+  "name": "ls-trust-automation",
+  "version": "1.0.0",
+  "description": "LS Trust Portal test automation (Playwright + BDD)",
+  "main": "index.js",
+  "scripts": {
+    "bddgen": "bddgen",
+    "typecheck": "tsc --noEmit",
+    "test:lstrust": "bddgen && playwright test --project=lstrust --workers=1",
+    "test:lstrust:parallel": "bddgen && playwright test --project=lstrust --workers=2",
+    "test:lstrust:smoke": "bddgen && playwright test --project=lstrust --workers=1 --grep @smoke --grep-invert @e2e",
+    "test:e2e": "bddgen && playwright test --project=lstrust --workers=1 --grep @e2e",
+    "test:group-onboarding": "bddgen && playwright test --project=lstrust --workers=1 --grep @groupOnboarding",
+    "test:producer-onboarding": "bddgen && playwright test --project=lstrust --workers=1 --grep @producerOnboarding",
+    "test:tag": "bddgen && playwright test --project=lstrust --workers=1 --grep",
+    "report": "playwright show-report",
+    "report:bdd": "playwright show-report reports/cucumber-report",
+    "test:regression": "bddgen && playwright test --project=lstrust --workers=1 --grep @regression"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "@playwright/test": "^1.56.0",
+    "@types/node": "^24.8.0",
+    "playwright-bdd": "^8.4.1",
+    "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "@cucumber/cucumber": "^12.2.0",
+    "@cucumber/pretty-formatter": "^2.3.0",
+    "dotenv": "^17.2.3",
+    "playwright": "^1.56.0"
+  }
+}

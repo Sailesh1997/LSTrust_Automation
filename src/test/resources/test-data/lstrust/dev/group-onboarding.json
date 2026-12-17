@@ -1,0 +1,130 @@
+{
+  "agent": "Fernandez, Dolan",
+  "effectiveDate": "{FIRST_OF_MONTH+2}",
+  "groupName": "Harborview Family Dental",
+  "eligibleMemberCount": "3",
+  "address1": "410 Abercorn St",
+  "city": "Savannah",
+  "state": "Georgia",
+  "stateCode": "GA",
+  "zipCode": "31401",
+  "groupAdmin": {
+    "firstName": "Laura",
+    "lastName": "Whitfield",
+    "title": "Office Manager",
+    "email": "{MAILBOX:gadmin{RUN}}",
+    "phone": "9125552390"
+  },
+  "existingUserEmail": "{PORTAL_ADMIN_EMAIL}",
+  "companyDetails": {
+    "organizationType": "Corporation",
+    "tin": "5{RUN_DIGITS}"
+  },
+  "openEnrollment": {
+    "startDate": "{DATE+10}",
+    "endDate": "{MID_OF_MONTH+1}"
+  },
+  "members": [
+    {
+      "firstName": "Olivia",
+      "lastName": "Bennett",
+      "birthDate": "05-14-1988",
+      "email": "{MAILBOX:member1-{RUN}}",
+      "hireDate": "03-01-2021",
+      "sex": "Female",
+      "maritalStatus": "Single",
+      "mobilePhone": "(912) 555-2401",
+      "address1": "410 Abercorn St",
+      "city": "Savannah",
+      "state": "GA",
+      "zipCode": "31401"
+    },
+    {
+      "firstName": "Marcus",
+      "lastName": "Reid",
+      "birthDate": "09-02-1985",
+      "email": "{MAILBOX:member2-{RUN}}",
+      "hireDate": "06-15-2020",
+      "sex": "Male",
+      "maritalStatus": "Married",
+      "mobilePhone": "(912) 555-2402",
+      "address1": "410 Abercorn St",
+      "city": "Savannah",
+      "state": "GA",
+      "zipCode": "31401"
+    }
+  ],
+  "memberWithoutEmail": {
+    "firstName": "Henry",
+    "lastName": "Cole",
+    "birthDate": "11-20-1990",
+    "hireDate": "01-10-2022",
+    "sex": "Male",
+    "maritalStatus": "Single",
+    "mobilePhone": "(912) 555-2403",
+    "address1": "410 Abercorn St",
+    "city": "Savannah",
+    "state": "GA",
+    "zipCode": "31401"
+  },
+  "draftMembers": [
+    {
+      "firstName": "Grace",
+      "lastName": "Holloway",
+      "birthDate": "02-11-1991",
+      "email": "{MAILBOX:draft1-{RUN}}",
+      "hireDate": "04-01-2022",
+      "sex": "Female",
+      "maritalStatus": "Single",
+      "mobilePhone": "(912) 555-2404",
+      "address1": "410 Abercorn St",
+      "city": "Savannah",
+      "state": "GA",
+      "zipCode": "31401"
+    },
+    {
+      "firstName": "Peter",
+      "lastName": "Lang",
+      "birthDate": "07-23-1983",
+      "email": "{MAILBOX:draft2-{RUN}}",
+      "hireDate": "08-15-2019",
+      "sex": "Male",
+      "maritalStatus": "Married",
+      "mobilePhone": "(912) 555-2405",
+      "address1": "410 Abercorn St",
+      "city": "Savannah",
+      "state": "GA",
+      "zipCode": "31401"
+    }
+  ],
+  "replacementMembers": [
+    {
+      "firstName": "Nadia",
+      "lastName": "Brooks",
+      "birthDate": "12-03-1987",
+      "email": "{MAILBOX:repl1-{RUN}}",
+      "hireDate": "02-01-2023",
+      "sex": "Female",
+      "maritalStatus": "Married",
+      "mobilePhone": "(912) 555-2406",
+      "address1": "410 Abercorn St",
+      "city": "Savannah",
+      "state": "GA",
+      "zipCode": "31401"
+    },
+    {
+      "firstName": "Owen",
+      "lastName": "Price",
+      "birthDate": "05-30-1992",
+      "email": "{MAILBOX:repl2-{RUN}}",
+      "hireDate": "09-12-2021",
+      "sex": "Male",
+      "maritalStatus": "Single",
+      "mobilePhone": "(912) 555-2407",
+      "address1": "410 Abercorn St",
+      "city": "Savannah",
+      "state": "GA",
+      "zipCode": "31401"
+    }
+  ]
+}
