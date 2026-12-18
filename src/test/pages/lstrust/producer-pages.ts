@@ -6,6 +6,7 @@ import { BasePage } from './base-page';
 export class AgentRecordPage extends BasePage {
   readonly agentName = this.page.getByTestId('manageAgentHeaderCard').getByTestId('agentName');
   readonly dateOfBirth = this.page.getByTestId('agentDob');
+  readonly alternatePhone = this.page.getByTestId('mobilePhoneAlternate');
   readonly lineOfBusiness = this.page.getByTestId('lineOfBusiness');
   readonly table = this.page.getByTestId('tableCard');
 
@@ -39,6 +40,7 @@ export class ProducersPage extends BasePage {
   readonly agentNameFilter = this.page.locator('#agentName');
   readonly agentNpnFilter = this.page.getByPlaceholder('Agent NPN', { exact: true });
   readonly agentsTable = this.page.getByTestId('tableCard');
+  readonly firstAgentName = this.page.getByTestId('allAgentsQueue_agentName_0');
 
   name(): string {
     return 'Producers Page';
@@ -47,6 +49,20 @@ export class ProducersPage extends BasePage {
   async open(): Promise<void> {
     await this.page.goto('/admin/producers');
     await this.addAgentButton.waitFor();
+  }
+
+  /** Opens All Agents filtered by one status, e.g. "Invited". */
+  async openWithStatus(status: string): Promise<void> {
+    const filters = encodeURIComponent(`agentStatus=${status.toLowerCase()}`);
+    await this.page.goto(`/admin/producers?filters=${filters}&table=${encodeURIComponent('value=allAgentsQueue')}`);
+    await this.page.getByText(/Displaying\s.*\sresults/).first().waitFor({ timeout: 60000 });
+  }
+
+  /** Switches the list shown, e.g. to "Requests to Onboard". */
+  async openList(list: string): Promise<void> {
+    await this.open();
+    await this.chooseList('All Agents', list);
+    await this.page.getByText(/Displaying\s.*\sresults/).first().waitFor({ timeout: 60000 });
   }
 
   agentRow(lastFirst: string, npn: string) {

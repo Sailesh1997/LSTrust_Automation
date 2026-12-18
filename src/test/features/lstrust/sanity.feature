@@ -134,20 +134,20 @@ Feature: Sanity - every user can sign in and reach their part of the portal
 
   # Not in smoke: the consumer comes from the e2e chain
   @employee
-  Scenario: The consumer signs in on the agent's member login and picks up the enrollment
-    Given the consumer who created an account earlier in this run
+  Scenario: The enrolled consumer signs in on the agent's member login and sees My Account
+    Given the consumer who enrolled earlier in this run
     When the consumer signs in on the agent's member login page
     Then the enrollment shows the consumer signed in with their name and email
-    And the enrollment picks up after the details already saved, with the answers kept
+    And My Account shows the consumer as "Enrolled"
 
   # ---------- Sign out (last, so the sessions above are not affected) ----------
 
   @employee
-  Scenario: The consumer signs out of the enrollment
-    Given the consumer who created an account earlier in this run
+  Scenario: The consumer signs out of My Account
+    Given the consumer who enrolled earlier in this run
     When the consumer signs in on the agent's member login page
     And the consumer signs out of the enrollment
-    Then the quote page of the agent's website is shown with nobody signed in
+    Then the member sign-in page is shown with nobody signed in
 
   @portalAdmin
   Scenario: The Portal Admin logs out and Back does not reopen the portal

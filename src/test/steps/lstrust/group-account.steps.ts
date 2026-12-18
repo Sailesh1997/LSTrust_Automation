@@ -75,14 +75,20 @@ Then('the enrollment journey shows {string} at {string}', async ({}, summary: st
   await expect(j).toContainText(progress);
 });
 
-Then('the census upload is completed and open enrollment and the plan effective date are upcoming, on the dates entered during set-up', async ({ page, $testInfo }) => {
+// Open enrollment starts on the run day, so it is already completed
+Then('the census upload and the open enrollment start are completed and the rest is upcoming, on the dates entered during set-up', async ({ page, $testInfo }) => {
   const a = account();
   const e = entered();
-  await expect(a.completedMilestones).toHaveCount(1);
-  await expect(a.completedMilestones).toContainText('Member Census Uploaded');
-  await expect(a.completedMilestones).toContainText(journeyDate(e.censusUploadedAt));
-  const upcoming: [string, Date][] = [
+  const completed: [string, Date][] = [
+    ['Member Census Uploaded', e.censusUploadedAt],
     ['Open Enrollment Starts', e.openEnrollmentStart],
+  ];
+  await expect(a.completedMilestones).toHaveCount(completed.length);
+  for (const [i, [milestone, date]] of completed.entries()) {
+    await expect(a.completedMilestones.nth(i)).toContainText(milestone);
+    await expect(a.completedMilestones.nth(i)).toContainText(journeyDate(date));
+  }
+  const upcoming: [string, Date][] = [
     ['Open Enrollment Ends', e.openEnrollmentEnd],
     ['Plan Effective Date', e.effectiveDate],
   ];

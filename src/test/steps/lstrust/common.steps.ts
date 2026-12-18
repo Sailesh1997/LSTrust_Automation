@@ -56,7 +56,8 @@ let signedInAs: string | undefined;
 /** Signs the user in, reusing the saved session of this run when it still works. */
 export async function signIn(page: Page, user: { email: string; password: string }): Promise<void> {
   const shell = pageObject<PortalShell>('Portal Shell');
-  if (await shell.userMenu.isVisible().catch(() => false)) await shell.clearSession();
+  // Drop whoever is signed in, also on pages without the portal header (onboarding, enrollment)
+  if (page.url() !== 'about:blank') await shell.clearSession();
   signedInAs = user.email;
   await pageObject<WelcomeModal>('Welcome Modal').closeWhenItAppears();
 

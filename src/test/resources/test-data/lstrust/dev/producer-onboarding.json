@@ -6,6 +6,7 @@
     "dateOfBirth": "04/18/1986",
     "email": "{MAILBOX:agent{RUN}}",
     "mobilePhone": "9125552450",
+    "alternatePhone": "9125552451",
     "websiteSuffix": "clara-mendes-{RUN_LETTERS}",
     "address1": "22 Drayton St",
     "city": "Savannah",
@@ -34,6 +35,40 @@
     "accountNumber": "000123456789"
   },
   "signatureName": "Clara Mendes",
+  "secondAgent": {
+    "firstName": "Marcus",
+    "lastName": "Hale",
+    "npn": "91{RUN_DIGITS}",
+    "dateOfBirth": "07/09/1982",
+    "email": "{MAILBOX:agent2-{RUN}}",
+    "mobilePhone": "9125552460",
+    "websiteSuffix": "marcus-hale-{RUN_LETTERS}",
+    "address1": "40 Abercorn St",
+    "city": "Savannah",
+    "state": "Georgia",
+    "zipCode": "31401",
+    "license": {
+      "entity": "Individual",
+      "state": "Georgia",
+      "number": "GB{RUN_DIGITS}",
+      "effectiveDate": "01-01-{YEAR}",
+      "expirationDate": "12-31-{YEAR+1}"
+    },
+    "eo": {
+      "carrierName": "Harbor Mutual",
+      "policyNumber": "EB{RUN_DIGITS}",
+      "policyholder": "Marcus Hale",
+      "effectiveDate": "01-01-{YEAR}",
+      "expirationDate": "12-31-{YEAR+1}"
+    },
+    "agency": {
+      "agencyName": "Hale Benefit Group",
+      "accountHolder": "Marcus Hale",
+      "routingNumber": "110000000",
+      "accountNumber": "000123456790"
+    },
+    "signatureName": "Marcus Hale"
+  },
   "files": {
     "logo": "src/test/resources/test-files/agency-logo.png",
     "evidenceOfCoverage": "src/test/resources/test-files/evidence-of-coverage.pdf",

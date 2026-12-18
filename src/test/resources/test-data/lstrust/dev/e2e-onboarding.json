@@ -68,12 +68,23 @@
     "email": "{MAILBOX:e2egadmin{RUN}}",
     "phone": "9125552390"
   },
+  "agentGroup": {
+    "groupName": "Bull Street Bakery {RUN}",
+    "eligibleMemberCount": "4",
+    "groupAdmin": {
+      "firstName": "Owen",
+      "lastName": "Pryor",
+      "title": "Owner",
+      "email": "{MAILBOX:e2egadmin2-{RUN}}",
+      "phone": "9125552395"
+    }
+  },
   "companyDetails": {
     "organizationType": "Corporation",
     "tin": "6{RUN_DIGITS}"
   },
   "openEnrollment": {
-    "startDate": "{DATE+10}",
+    "startDate": "{DATE+0}",
     "endDate": "{MID_OF_MONTH+1}"
   },
   "members": [
@@ -130,6 +141,11 @@
       "city": "Savannah",
       "zipCode": "31401"
     },
-    "nextStepAfterDetails": "Review"
+    "nextStepAfterDetails": "Review",
+    "card": {
+      "number": "4242424242424242",
+      "expiry": "12/35",
+      "cvc": "123"
+    }
   }
 }

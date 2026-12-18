@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 import { createBdd, DataTable } from 'playwright-bdd';
 import { DashboardPage, LsTrustLoginPage, PortalShell, UserProfilePage } from '../../pages/lstrust/auth-pages';
-import { EnrollQuotePage, EnrollShell } from '../../pages/lstrust/consumer-pages';
+import { EnrollShell } from '../../pages/lstrust/consumer-pages';
 import { evidence, pageObject, requireFromRun, scenario, signInCreatedUser } from './common.steps';
 import { newAccountPassword, portalAdmin } from '../../support/lstrust/credentials';
 import { loadDataSet, readDataSet, readRunState } from '../../support/lstrust/test-data';
@@ -67,9 +67,9 @@ Given('the Group Admin who completed the set-up earlier in this run is signed in
   await expect(shell().userRole).toHaveText('Group Admin');
 });
 
-Given('the consumer who created an account earlier in this run', async ({ $testInfo }) => {
+Given('the consumer who enrolled earlier in this run', async ({ $testInfo }) => {
   useUsersOf('e2e-onboarding');
-  requireFromRun($testInfo, 'consumerAccountCreated', 'Creating the consumer account');
+  requireFromRun($testInfo, 'consumerEnrolled', 'Enrolling the consumer');
   requireFromRun($testInfo, 'agentSuffix', 'Adding the agent');
 });
 
@@ -192,22 +192,22 @@ Then('the enrollment shows the consumer signed in with their name and email', as
   await evidence(page, $testInfo, 'consumer signed in');
 });
 
-Then('the enrollment picks up after the details already saved, with the answers kept', async () => {
-  // Details were saved in the e2e chain, so enrollment resumes at a later step
-  await expect(enroll().progress).toBeVisible();
-  await expect(enroll().progress).toHaveAccessibleName(/^Step [5-7] of 7:/);
-  await expect(enroll().answersSaved).toBeVisible();
+Then('My Account shows the consumer as {string}', async ({ page, $testInfo }, status: string) => {
+  const c = scenario.data.consumer;
+  await expect(page).toHaveURL(/\/my-account/, { timeout: 60000 });
+  const nav = page.getByRole('navigation', { name: 'My account' });
+  await expect(nav).toContainText(`${c.firstName} ${c.lastName}`);
+  await expect(nav).toContainText(status);
+  await evidence(page, $testInfo, 'consumer my account');
 });
 
 When('the consumer signs out of the enrollment', async () => {
   await enroll().signOutButton.click();
 });
 
-Then('the quote page of the agent\'s website is shown with nobody signed in', async ({ page, $testInfo }) => {
-  const q = pageObject<EnrollQuotePage>('Enroll Quote Page');
-  await expect(q.heading).toBeVisible({ timeout: 30000 });
-  await expect(q.signInButton).toBeVisible();
+Then('the member sign-in page is shown with nobody signed in', async ({ page, $testInfo }) => {
+  await expect(page.getByRole('heading', { name: 'Welcome back.', exact: true })).toBeVisible({ timeout: 30000 });
+  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
   await expect(enroll().signOutButton).toBeHidden();
-  await expect(page).toHaveURL(new RegExp(`/${readRunState().agentSuffix}/enroll`));
   await evidence(page, $testInfo, 'consumer signed out');
 });

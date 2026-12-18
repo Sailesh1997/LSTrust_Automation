@@ -109,32 +109,28 @@ Feature: Group Onboarding (Hybrid)
     When the Portal Admin enters the email of an existing portal user as the Group Admin Email
     Then the group field "Group Admin Email" shows the message "A User with this email address already exists"
 
-  # Pending: Traditional catalog has no products on DEV
-  @portalAdmin @todo
-  Scenario: Products picked under Traditional are dropped when the category is switched to Hybrid
+  @portalAdmin
+  Scenario: Products & Carriers is offered for Traditional and not for Hybrid
     Given the Portal Admin is signed in
     And the Portal Admin opens Add New Employer Group
-    When the Portal Admin selects the "Traditional" group category and picks a product
-    And the Portal Admin selects the "Hybrid" group category
-    Then the Products & Carriers section is not offered for a Hybrid group
-    And no product is kept for the group
+    When the Portal Admin selects the "Traditional" group category
+    Then the Products & Carriers section is shown
+    When the Portal Admin selects the "Hybrid" group category
+    Then the Products & Carriers section is not shown
 
-  # Pending: needs an invited agent who never finished onboarding, and a terminated agent
-  @portalAdmin @todo
-  Scenario: An agent who has not finished onboarding is not offered as the selling agent
+  @portalAdmin
+  Scenario Outline: An agent with status "<status>" is not offered as the selling agent
     Given the Portal Admin is signed in
-    And the Portal Admin opens Add New Employer Group
+    And the Portal Admin notes an agent with status "<status>" in All Agents
+    When the Portal Admin opens Add New Employer Group
     And the Portal Admin selects the "Hybrid" group category
-    When the Portal Admin searches the Agent field for the invited agent from the test data
-    Then the invited agent is not offered
+    And the Portal Admin searches the Agent field for that agent
+    Then that agent is not offered
 
-  @portalAdmin @todo
-  Scenario: A terminated agent is not offered as the selling agent
-    Given the Portal Admin is signed in
-    And the Portal Admin opens Add New Employer Group
-    And the Portal Admin selects the "Hybrid" group category
-    When the Portal Admin searches the Agent field for the terminated agent from the test data
-    Then the terminated agent is not offered
+    Examples:
+      | status     |
+      | Invited    |
+      | Terminated |
 
   @portalAdmin
   Scenario: An active, licensed agent can be picked and the agency is filled in
@@ -158,21 +154,28 @@ Feature: Group Onboarding (Hybrid)
     And the new group is shown with status "Pending", its effective date and its agent
     And the Group Admin receives the email "It's Time: Set Up Your Group Account Now"
 
-  # Pending: no Hybrid Groups queue on DEV
-  @portalAdmin @todo
-  Scenario: The new group is found in Groups and in the Hybrid Groups queue
+  @portalAdmin
+  Scenario: The new group is found in Group Accounts and in the Hybrid Groups queue
     Given the Hybrid group created earlier in this run
     And the Portal Admin is signed in
-    When the Portal Admin searches Group Accounts for the group name
-    Then the group is listed with its agent, effective date and status
-    When the Portal Admin opens the "Hybrid Groups" queue
-    Then the group is listed in the Hybrid Groups queue
+    When the Portal Admin searches the "Group Accounts" list for the group of this run
+    Then the group is listed with its Group Admin, agent, effective date and status "Pending"
+    When the Portal Admin searches the "Hybrid Groups" list for the group of this run
+    Then the group is listed with its Group Admin, agent, effective date and status "Pending"
 
   # ---------- Group Admin activation ----------
 
-  # Known bug: wrong code shows the raw backend error (GraphQL / traceId)
+  @groupAdmin
+  Scenario: A wrong verification code is rejected with a clear message
+    Given the Hybrid group created earlier in this run
+    When the Group Admin opens the invitation link and requests a verification code
+    Then the verification code page is displayed
+    When the Group Admin enters the verification code "123456"
+    Then the code is rejected with a clear message and the verification code page stays open
+
+  # Known bug: code 000000 shows the raw backend error (GraphQL error, OTC missing, traceId)
   # @groupAdmin @fail
-  # Scenario: A wrong verification code is rejected with a clear message
+  # Scenario: The code 000000 is rejected with a clear message
   #   Given the Hybrid group created earlier in this run
   #   When the Group Admin opens the invitation link and requests a verification code
   #   Then the verification code page is displayed
@@ -312,14 +315,29 @@ Feature: Group Onboarding (Hybrid)
     Then no Hybrid set-up step shows "View Page Instructions" or "Watch Video"
     And no Hybrid set-up step says "Employee"
 
-  # Pending: page URLs not known yet
-  @groupAdmin @todo
-  Scenario: Old and Traditional set-up links lead back to the Hybrid wizard
+  @groupAdmin
+  Scenario Outline: The old "<old page>" link opens the Hybrid set-up on "<step>"
     Given the Group Admin of the group created earlier in this run is signed in
-    When the Group Admin opens the old Policyholder Signature link of the group
-    Then the Hybrid set-up opens on step "Member Census"
-    When the Group Admin opens a Traditional set-up link of the group
-    Then no Traditional set-up page is shown for the Hybrid group
+    When the Group Admin opens the old "<old page>" set-up link of the group
+    Then the Hybrid set-up opens on step "<step>"
+
+    Examples:
+      | old page               | step             |
+      | Policyholder Signature | Member Census    |
+      | Account Details        | Company Details  |
+      | Enrollment Details     | Enrollment Dates |
+
+  # Known bug: a Hybrid Group Admin can open the Traditional Eligibility Classes and Plan Selection pages
+  # @groupAdmin @fail
+  # Scenario Outline: The Traditional "<old page>" link shows no Traditional page for a Hybrid group
+  #   Given the Group Admin of the group created earlier in this run is signed in
+  #   When the Group Admin opens the old "<old page>" set-up link of the group
+  #   Then no Traditional set-up page is shown
+  #
+  #   Examples:
+  #     | old page            |
+  #     | Eligibility Classes |
+  #     | Coverage Selection  |
 
   # ---------- Set-up step 3: Member Census ----------
 
@@ -464,29 +482,22 @@ Feature: Group Onboarding (Hybrid)
     Then the set-up completion page is displayed
     And the Portal Admin sees the group is no longer "In Progress" or "Pending"
 
-  # Pending: member invite not received after completion - confirm if the nightly job sends it
-  @employee @todo
+  # Open enrollment starts on the run day, so the invitations go out at set-up completion
+  @employee
   Scenario: Every census member receives the enrollment invitation
     Given the Hybrid group created earlier in this run
     Then every test member receives the email "L&S Trust - It's Time to Enroll!"
 
-  # Pending: needs the member invitation
-  @employee @todo
-  Scenario: The enrollment invitation carries the branded enrollment link
+  @employee
+  Scenario: The enrollment invitation opens the member sign-up
     Given the Hybrid group created earlier in this run
-    Then the enrollment link in the members' invitation uses the agent's website suffix
-    And the link opens the member sign-up for the group
+    When a member opens the enrollment link from the invitation
+    Then the member sign-up asks for the email address and offers Send Code and Sign In
 
   @groupAdmin
   Scenario: The Group Admin is told that set-up is complete
     Given the Hybrid group created earlier in this run
     Then the Group Admin receives the email "Your Group Setup Is Complete"
-
-  # Pending: shared DEV agent mailbox can't be read
-  @principalAgent @todo
-  Scenario: The agent is told that the group set-up is complete
-    Given the Hybrid group created earlier in this run
-    Then the agent of the group receives the set-up complete email
 
   @portalAdmin
   Scenario: The Portal Admin sees only the Hybrid tabs on the group page
@@ -496,38 +507,28 @@ Feature: Group Onboarding (Hybrid)
     Then the group page tabs are exactly "Account Details", "Members" and "Emails"
     And the Federal Tax ID shows only its last 4 digits
 
-  # Pending: needs the member invitations
-  @groupAdmin @todo
+  @groupAdmin
   Scenario: The Group Admin follows each member's enrollment status
     Given the Group Admin of the group created earlier in this run is signed in
     When the Group Admin opens Members
-    Then every test member is listed with the enrollment status "Invited"
+    Then every test member is listed with the enrollment status "New"
 
   # ---------- Set-up started by the Portal Admin ----------
 
-  # Pending: needs a second group and Group Admin per run
-  @portalAdmin @todo
+  @portalAdmin
   Scenario: Portal Admin starts the set-up, cannot complete it and hands it to the Group Admin
     Given the Portal Admin is signed in
     And the Portal Admin opens Add New Employer Group
     And the Portal Admin selects the "Hybrid" group category
     When the Portal Admin enters valid details for a second Hybrid group
     And the Portal Admin clicks Start Group Set-Up
-    Then the Hybrid set-up opens on step "Company Details"
+    Then the set-up of the second group opens on step "Company Details"
     And the set-up stepper shows "Company Details", "Enrollment Dates" and "Member Census"
-    When the Portal Admin completes Company Details and Enrollment Dates
+    When the Portal Admin completes Company Details and Enrollment Dates of the second group
     Then Member Census offers "Save and Send to Group" and "Previous" but not Complete Setup
     When the Portal Admin clicks Save and Send to Group
+    Then the confirmation "Invitations will be sent to the members on your census. Do you want to allow the system to send these invitations?" is shown with "Cancel" and "Save and Send"
+    When the Portal Admin confirms Save and Send
     Then the Group Admin of the second group receives the email "It's Time: Set Up Your Group Account Now"
 
-  # ---------- Group created by an agent ----------
-
-  # Pending: needs the run's agent to add a group
-  @principalAgent @todo
-  Scenario: A principal agent creates a Hybrid group and sees it in their groups
-    Given the agent from the test data is signed in
-    When the agent opens Add New Employer Group
-    And the agent enters valid details for an agent-created Hybrid group
-    And the agent sends the group to the Group Admin
-    Then the group success page confirms the new group and the invitation to the Group Admin
-    And the agent sees the group in their groups with status "Pending"
+  # Group created by an agent is covered in e2e-onboarding

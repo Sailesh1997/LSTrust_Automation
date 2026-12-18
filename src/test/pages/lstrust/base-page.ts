@@ -53,6 +53,12 @@ export abstract class BasePage implements AbstractPage {
       .click();
   }
 
+  /** Switches a list selector, e.g. from "All Agents" to "Requests to Onboard". */
+  async chooseList(current: string, list: string): Promise<void> {
+    await this.page.getByText(current, { exact: true }).first().click();
+    await this.page.locator('[id*="-option-"]').filter({ hasText: new RegExp(`^${list}$`) }).click();
+  }
+
   async enterDate(input: Locator, mmddyyyy: string): Promise<void> {
     await input.fill(mmddyyyy);
     await input.press('Tab');

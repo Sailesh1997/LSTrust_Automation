@@ -1,8 +1,10 @@
 import { expect } from '@playwright/test';
 import { createBdd, DataTable } from 'playwright-bdd';
 import { InviteAgencyPage, InvitedAgenciesPage } from '../../pages/lstrust/agency-pages';
+import { AddGroupPage, GroupInviteSuccessPage, GroupListsPage, sellingAgentName } from '../../pages/lstrust/group-pages';
 import {
-  AgentLandingPage, EnrollAccountPage, EnrollCoveragePage, EnrollDetailsPage, EnrollEmailCodePage, EnrollQuotePage, IndividualEnrollmentsPage,
+  AgentLandingPage, EnrollAccountPage, EnrollCoveragePage, EnrollConfirmationPage, EnrollDetailsPage, EnrollEmailCodePage, EnrollPayPage, EnrollQuotePage, EnrollReviewPage,
+  EnrollSignPage, IndividualEnrollmentsPage, MemberLoginPage,
 } from '../../pages/lstrust/consumer-pages';
 import { newAccountPassword } from '../../support/lstrust/credentials';
 import { waitForMessage, waitForOneTimeCode } from '../../support/lstrust/mailbox';
@@ -280,4 +282,186 @@ Then('the Portal Admin finds the consumer in Individual Enrollments with the age
   await expect(row).toContainText(`Link: /${s.agentSuffix}`);
   await expect(row).toContainText(status);
   await evidence(page, $testInfo, 'consumer in individual enrollments');
+});
+
+// ---------- Group created by the agent ----------
+
+const agentGroup = () => ({ ...scenario.data, ...scenario.data.agentGroup });
+const addGroup = () => pageObject<AddGroupPage>('Add Group Page');
+
+When('the agent opens Add New Employer Group', async () => {
+  await addGroup().open();
+});
+
+When('the agent enters valid details for a Hybrid group of their own', async ({ page, $testInfo }) => {
+  await addGroup().fillHybridGroup(agentGroup(), readRunState().agentUid);
+  await evidence(page, $testInfo, 'agent group details entered');
+});
+
+Then('the agency of the agent is filled in', async () => {
+  await expect(addGroup().agentSelect).toContainText(sellingAgentName(scenario.data));
+  await expect(addGroup().agencyInput).toHaveValue(scenario.data.agency.agencyName);
+});
+
+When('the agent sends the group to the Group Admin', async ({ page, $testInfo }) => {
+  onlyOncePerRun($testInfo, 'agentGroupId', 'Creating the group of the agent');
+  const createdAt = new Date();
+  await addGroup().sendToGroupButton.click();
+  await expect(page).toHaveURL(/\/groups\/hybrid\/invite-success\/[0-9a-f-]{36}/, { timeout: 60000 });
+  saveRunState({ agentGroupId: page.url().split('/').pop(), agentGroupCreatedAt: createdAt.toISOString() });
+});
+
+Then("the group success page confirms the agent's group and the invitation to the Group Admin", async ({ page, $testInfo }) => {
+  const s = pageObject<GroupInviteSuccessPage>('Group Invite Success Page');
+  const g = agentGroup();
+  await expect(s.successTitle).toBeVisible();
+  await expect(s.addedMessage).toContainText(g.groupName);
+  await expect(s.emailSentMessage).toContainText(`${g.groupAdmin.firstName} ${g.groupAdmin.lastName}`);
+  await evidence(page, $testInfo, 'agent group created');
+});
+
+Then('the agent sees the group in their groups with status {string}', async ({ page, $testInfo }, status: string) => {
+  const lists = pageObject<GroupListsPage>('Group Lists Page');
+  const g = agentGroup();
+  await lists.open('Group Accounts');
+  await lists.searchAccount(g.groupName);
+  const row = lists.row(g.groupName);
+  await expect(row, 'Group of the agent').toHaveCount(1, { timeout: 30000 });
+  await expect(row).toContainText(`${g.groupAdmin.lastName}, ${g.groupAdmin.firstName}`);
+  await expect(row).toContainText(sellingAgentName(scenario.data));
+  await expect(row).toContainText(new RegExp(status, 'i'));
+  await evidence(page, $testInfo, 'agent group listed');
+});
+
+Then("the Group Admin of the agent's group receives the email {string}", async ({}, subject: string) => {
+  const mail = await waitForMessage(agentGroup().groupAdmin.email, subject, new Date(readRunState().agentGroupCreatedAt));
+  expect(mail.links.some((l) => /\/account-invitation\?/.test(l)), 'Invitation email has the activation link').toBeTruthy();
+});
+
+// ---------- Consumer: review, sign and pay ----------
+
+const review = () => pageObject<EnrollReviewPage>('Enroll Review Page');
+const sign = () => pageObject<EnrollSignPage>('Enroll Sign Page');
+const pay = () => pageObject<EnrollPayPage>('Enroll Pay Page');
+
+Given('the consumer of this run has saved their details', async ({ $testInfo }) => {
+  requireFromRun($testInfo, 'consumerDetailsSaved', 'Saving the consumer details');
+});
+
+When("the consumer signs in on the agent's website and opens the review", async () => {
+  const s = readRunState();
+  await pageObject<MemberLoginPage>('Member Login Page').signIn(s.agentSuffix, s.consumerEmail, newAccountPassword());
+  await review().open(s.agentSuffix);
+});
+
+Then('the review lists the plan, the consumer as covered, their details and the coverage start date', async ({ page, $testInfo }) => {
+  const r = review();
+  const c = scenario.data.consumer;
+  await expect(r.plans).toContainText(c.plan);
+  await expect(r.coveredPeople).toContainText(`${c.firstName} ${c.lastName}`);
+  await expect(r.detail('Name')).toHaveText(`${c.firstName} ${c.lastName}`);
+  await expect(r.detail('Date of birth')).toHaveText(c.quote.dateOfBirth);
+  await expect(r.detail('Email')).toHaveText(readRunState().consumerEmail);
+  await expect(r.detail('Social Security Number')).toHaveText(`XXX-XX-${c.details.ssn.slice(-4)}`);
+  await expect(r.coverageStart).toHaveText(/^Coverage starts \w+ \d{1,2}, \d{4}\.$/);
+  await expect(r.changeButtons).toHaveCount(3);
+  await evidence(page, $testInfo, 'enrollment review');
+});
+
+When('the consumer confirms the review', async ({ page }) => {
+  await review().continueButton.click();
+  await expect(page).toHaveURL(/\/enroll\/sign$/, { timeout: 60000 });
+});
+
+Then('the {int} agreements are offered with {string} and the signature asks for the consumer\'s full name', async ({ page, $testInfo }, count: number, button: string) => {
+  const s = sign();
+  const c = scenario.data.consumer;
+  await expect(s.heading).toBeVisible();
+  await expect(s.agreementButtons).toHaveCount(count);
+  await expect(s.agreementButtons.first()).toHaveText(button);
+  await expect(s.signatureInput).toHaveAccessibleName(`Type your full name exactly like this: ${c.firstName} ${c.lastName}`);
+  await evidence(page, $testInfo, 'read and sign');
+});
+
+When('the consumer reads and accepts every agreement and types their full name', async () => {
+  const s = sign();
+  const c = scenario.data.consumer;
+  for (let i = await s.agreementButtons.count(); i > 0; i--) {
+    await s.agreementButtons.first().click();
+    await s.acceptButton.click();
+    await expect(s.dialog).toBeHidden();
+  }
+  await s.signatureInput.fill(`${c.firstName} ${c.lastName}`);
+  await expect(s.signButton).toBeEnabled();
+});
+
+When('the consumer signs and continues to payment', async ({ page }) => {
+  await sign().signButton.click();
+  await expect(page).toHaveURL(/\/enroll\/pay$/, { timeout: 60000 });
+});
+
+Then('the payment shows the amount due today and Pay stays disabled until a card is saved', async ({ page, $testInfo }) => {
+  const p = pay();
+  await expect(p.heading).toBeVisible();
+  await expect(p.dueToday).toHaveText(/^\$\d+\.\d{2}$/);
+  await expect(p.payButton).toHaveText(`Pay ${await p.dueToday.innerText()} to L&S Trust`);
+  await expect(p.payButton).toBeDisabled();
+  await evidence(page, $testInfo, 'payment step');
+});
+
+When('the consumer saves the test card', async () => {
+  const p = pay();
+  const card = scenario.data.consumer.card;
+  await p.cardNumberInput.fill(card.number);
+  await p.cardExpiryInput.fill(card.expiry);
+  await p.cardCvcInput.fill(card.cvc);
+  await p.saveCardButton.click();
+  await expect(p.payButton).toBeEnabled({ timeout: 60000 });
+});
+
+When('the consumer pays the amount due', async ({ $testInfo }) => {
+  onlyOncePerRun($testInfo, 'consumerPaidAt', 'Paying the enrollment');
+  saveRunState({ consumerPaidAt: new Date().toISOString() });
+  await pay().payButton.click();
+});
+
+Then('the payment is confirmed for the card ending {int}', async ({ page, $testInfo }, last4: number) => {
+  const p = pay();
+  await expect(p.successDialog).toBeVisible({ timeout: 90000 });
+  await expect(p.successDialog).toContainText(new RegExp(`\\$[\\d.]+ was charged to Visa ending ${last4}`));
+  await evidence(page, $testInfo, 'payment successful');
+});
+
+When('the consumer finishes the enrollment', async ({ page }) => {
+  await pay().finishButton.click();
+  await expect(page).toHaveURL(/\/enroll\/enrolled$/, { timeout: 60000 });
+});
+
+const confirmation = () => pageObject<EnrollConfirmationPage>('Enroll Confirmation Page');
+// Coverage start as the confirmation shows it, e.g. "February 1, 2027"
+let coverageStart = '';
+
+Then('the confirmation shows the application signed, the payment made and the coverage start date', async ({ page, $testInfo }) => {
+  const p = confirmation();
+  const c = scenario.data.consumer;
+  await expect(p.heading).toHaveText(`You are enrolled, ${c.firstName}.`);
+  await expect(p.summary).toContainText(readRunState().consumerEmail);
+  coverageStart = (await p.summary.innerText()).match(/coverage starts (\w+ \d{1,2}, \d{4})/)?.[1] ?? '';
+  expect(coverageStart, 'Coverage start date in the confirmation').not.toBe('');
+  await expect(p.trackerItem('Application signed')).toContainText(`Signed by ${c.firstName} ${c.lastName}`);
+  await expect(p.trackerItem('Application signed')).toContainText('Done');
+  await expect(p.trackerItem('L&S Trust payment')).toContainText(`paid by Visa ending ${c.card.number.slice(-4)}`);
+  await expect(p.trackerItem('L&S Trust payment')).toContainText('Paid');
+  await expect(p.trackerItem('Coverage begins')).toContainText(coverageStart);
+  saveRunState({ consumerEnrolled: true }, { userStatusChanged: true });
+  await evidence(page, $testInfo, 'consumer enrolled');
+});
+
+Then('the ID card shows the consumer, a member ID and the coverage start date', async ({ page, $testInfo }) => {
+  const card = confirmation().idCard;
+  const c = scenario.data.consumer;
+  await expect(card).toContainText(`${c.firstName} ${c.lastName}`);
+  await expect(card.getByText(/^LS-\d+-\d+$/).first(), 'Member ID').toBeVisible();
+  await expect(card).toContainText(coverageStart);
+  await evidence(page, $testInfo, 'id card');
 });

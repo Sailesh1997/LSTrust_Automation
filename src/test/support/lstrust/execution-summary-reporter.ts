@@ -70,7 +70,7 @@ export default class ExecutionSummaryReporter implements Reporter {
       reason = outcome === 'flaky' ? 'Passed on retry' : '';
     } else if (markedFail) {
       status = 'Failed';
-      reason = 'Tagged @fail (known bug) but it passed: the bug may be fixed, remove @fail.';
+      reason = 'Known bug passed: check if fixed';
     } else {
       status = 'Failed';
       reason = firstError;
@@ -122,14 +122,11 @@ export default class ExecutionSummaryReporter implements Reporter {
       '|---|---|---|---|---|',
       `| ${count('Passed')} | ${count('Failed')} | ${count('Known bug')} | ${count('Blocked')} | ${rows.length} |`,
       '',
-      'Known bug: tagged @fail and failed as expected (does not fail the run). Blocked: skipped because an earlier scenario it needs did not complete, or tagged @fixme.',
-      '',
       '| Feature | Scenario | User | Status | Time (s) | Reason / first error | Screenshots |',
       '|---|---|---|---|---|---|---|',
       ...rows.map((r) => `| ${cell(r.feature)} | ${cell(r.scenario)} | ${r.users || '-'} | ${r.status} | ${r.seconds} | ${cell(r.reason).slice(0, 300)} | ${r.evidence.length} |`),
       '',
       ...this.failureDetails(),
-      'Business report with steps and screenshots: reports/cucumber-report/index.html (npm run report:bdd). Traces for failed tests: playwright-report/index.html (npm run report).',
     ];
     fs.mkdirSync(path.dirname(path.resolve(this.outputFile)), { recursive: true });
     fs.writeFileSync(path.resolve(this.outputFile), lines.join('\n'));

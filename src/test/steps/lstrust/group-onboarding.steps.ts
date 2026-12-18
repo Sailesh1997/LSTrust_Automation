@@ -1,9 +1,10 @@
 import { expect } from '@playwright/test';
 import { createBdd, DataTable } from 'playwright-bdd';
 import {
-  AddGroupPage, GroupAccountPage, GroupInviteSuccessPage, HybridCompanyDetailsPage, HybridEnrollmentDatesPage, HybridMemberCensusPage, sellingAgentName,
+  AddGroupPage, GroupAccountPage, GroupInviteSuccessPage, GroupListsPage, HybridCompanyDetailsPage, HybridEnrollmentDatesPage, HybridMemberCensusPage, sellingAgentName,
 } from '../../pages/lstrust/group-pages';
 import { PortalShell, WelcomeModal } from '../../pages/lstrust/auth-pages';
+import { ProducersPage } from '../../pages/lstrust/producer-pages';
 import { portalAdmin } from '../../support/lstrust/credentials';
 import { waitForMessage } from '../../support/lstrust/mailbox';
 import { CENSUS_COLUMNS, readSpreadsheet, writeCensusFile, writeSpreadsheet, CensusMember } from '../../support/lstrust/census-file';
@@ -24,7 +25,7 @@ const fieldId = (field: string) => {
 const STEP_PATH: Record<string, string> = { 'Company Details': 'company-details', 'Enrollment Dates': 'enrollment-dates', 'Member Census': 'employee-census' };
 
 // Values one step of a scenario keeps for a later step of the same scenario.
-const kept: { typedDate?: string; template?: string; members?: string[]; deletedMember?: string } = {};
+const kept: { typedDate?: string; template?: string; members?: string[]; deletedMember?: string; agentName?: string } = {};
 
 When('the Portal Admin opens Add New Employer Group', async () => {
   await addGroup().open();
@@ -47,6 +48,52 @@ When('the Portal Admin selects the {string} group category', async ({}, category
   const radio = category === 'Hybrid' ? p.hybridCategory : p.traditionalCategory;
   await radio.check({ force: true });
   await expect(radio).toBeChecked();
+});
+
+Then('the Products & Carriers section is shown', async ({ page, $testInfo }) => {
+  await expect(addGroup().productsCarriersSection).toBeVisible();
+  await evidence(page, $testInfo, 'products and carriers for traditional');
+});
+
+Then('the Products & Carriers section is not shown', async ({ page, $testInfo }) => {
+  await expect(addGroup().productsCarriersSection).toBeHidden();
+  await evidence(page, $testInfo, 'no products and carriers for hybrid');
+});
+
+Given('the Portal Admin notes an agent with status {string} in All Agents', async ({}, status: string) => {
+  const p = pageObject<ProducersPage>('Producers Page');
+  await p.openWithStatus(status);
+  await expect(p.agentsTable.locator('tbody tr').first(), `All Agents lists an agent with status "${status}"`).toContainText(new RegExp(status, 'i'));
+  kept.agentName = (await p.firstAgentName.innerText()).replace(/\s+/g, ' ').trim();
+});
+
+When('the Portal Admin searches the Agent field for that agent', async ({ page }) => {
+  await addGroup().agentSelect.click();
+  await page.keyboard.type(kept.agentName!, { delay: 20 });
+});
+
+Then('that agent is not offered', async ({ page, $testInfo }) => {
+  await expect(page.getByText(/no options/i), `No agent is offered for "${kept.agentName}"`).toBeVisible();
+  await expect(page.getByTestId(/^dropdownValue_/).filter({ hasText: kept.agentName! })).toHaveCount(0);
+  await evidence(page, $testInfo, 'agent not offered');
+});
+
+When('the Portal Admin searches the {string} list for the group of this run', async ({}, list: string) => {
+  const g = pageObject<GroupListsPage>('Group Lists Page');
+  await g.open(list);
+  await g.searchAccount(readRunState().groupName);
+});
+
+Then('the group is listed with its Group Admin, agent, effective date and status {string}', async ({ page, $testInfo }, status: string) => {
+  const d = scenario.data;
+  const s = readRunState();
+  const row = pageObject<GroupListsPage>('Group Lists Page').row(s.groupName);
+  await expect(row, `"${s.groupName}" is listed once`).toHaveCount(1, { timeout: 30000 });
+  await expect(row).toContainText(`${d.groupAdmin.lastName}, ${d.groupAdmin.firstName}`);
+  await expect(row).toContainText(sellingAgentName(d));
+  await expect(row).toContainText(s.effectiveDate ?? d.effectiveDate);
+  await expect(row).toContainText(new RegExp(status, 'i'));
+  await evidence(page, $testInfo, 'group in list');
 });
 
 Then('these group fields are displayed with their mandatory markers:', async ({ page, $testInfo }, table: DataTable) => {
@@ -149,7 +196,8 @@ Then('no message is shown under the Agent', async ({ page, $testInfo }) => {
 });
 
 When('the Portal Admin enters valid Hybrid group details', async ({ page, $testInfo }) => {
-  await addGroup().fillHybridGroup(scenario.data);
+  // In e2e the agent of this run is picked by id
+  await addGroup().fillHybridGroup(scenario.data, readRunState().agentUid);
   await evidence(page, $testInfo, 'hybrid group details entered');
 });
 
@@ -213,7 +261,8 @@ Then('the new group is shown with status {string}, its effective date and its ag
   await evidence(page, $testInfo, 'group account page');
 });
 
-Then('the Group Admin receives the email {string}', async ({}, subject: string) => {
+Then('the Group Admin receives the email {string}', async ({ $testInfo }, subject: string) => {
+  if (!/set up your group account/i.test(subject)) requireFromRun($testInfo, 'setupCompletedAt', 'Completing the Hybrid set-up');
   const s = readRunState();
   const after = new Date(s.setupCompletedAt && !/set up your group account/i.test(subject) ? s.setupCompletedAt : s.groupCreatedAt);
   const mail = await waitForMessage(s.gaEmail, subject, after);
@@ -231,6 +280,11 @@ Then('every test member receives the email {string}', async ({ $testInfo }, subj
     links.push(...mail.links);
   }
   saveRunState({ memberInviteLinks: links });
+});
+
+Then('the agent of the group receives the email {string}', async ({ $testInfo }, subject: string) => {
+  const setupCompletedAt = requireFromRun($testInfo, 'setupCompletedAt', 'Completing the Hybrid set-up');
+  await waitForMessage(requireFromRun($testInfo, 'agentEmail', 'The agent of this run'), subject, new Date(setupCompletedAt));
 });
 
 Given('the Hybrid group created earlier in this run', async ({ $testInfo }) => {
@@ -257,6 +311,21 @@ Then('the Hybrid set-up opens on step {string}', async ({ page, $testInfo }, ste
   const tab = { 'Company Details': companyDetails().companyDetailsTab, 'Enrollment Dates': companyDetails().enrollmentDatesTab, 'Member Census': companyDetails().memberCensusTab }[step]!;
   await expect(tab).toContainText(step);
   await evidence(page, $testInfo, `set-up ${step}`);
+});
+
+const OLD_SETUP_PATH: Record<string, string> = {
+  'Policyholder Signature': 'policy-holder-signature', 'Account Details': 'account-details', 'Enrollment Details': 'enrollment-details',
+  'Eligibility Classes': 'eligibility-classes', 'Coverage Selection': 'coverage-selection',
+};
+
+When('the Group Admin opens the old {string} set-up link of the group', async ({ page }, oldPage: string) => {
+  await page.goto(`/groups/${OLD_SETUP_PATH[oldPage]}/${readRunState().groupId}`);
+});
+
+Then('no Traditional set-up page is shown', async ({ page, $testInfo }) => {
+  await expect(page).toHaveURL(/\/groups\/hybrid\//, { timeout: 60000 });
+  await expect(page.getByText(/^(Eligibility Classes|Plan Selection)$/)).toHaveCount(0);
+  await evidence(page, $testInfo, 'no traditional page');
 });
 
 Then('the set-up stepper shows {string}, {string} and {string}', async ({}, a: string, b: string, c: string) => {
@@ -765,4 +834,125 @@ Then('the Federal Tax ID shows only its last 4 digits', async () => {
   const shown = pageObject<GroupAccountPage>('Group Account Page').federalTaxId;
   await expect(shown).toContainText(`**-***${tin.slice(-4)}`);
   await expect(shown).not.toContainText(tin);
+});
+
+// Set-up started by the Portal Admin for a second group of the run
+const secondGroup = () => ({ ...scenario.data, ...scenario.data.secondGroup });
+
+When('the Portal Admin enters valid details for a second Hybrid group', async ({ page, $testInfo }) => {
+  await addGroup().fillHybridGroup(secondGroup());
+  await evidence(page, $testInfo, 'second group details entered');
+});
+
+When('the Portal Admin clicks Start Group Set-Up', async ({ page, $testInfo }) => {
+  onlyOncePerRun($testInfo, 'secondGroupId', 'Creating the second group');
+  await addGroup().startGroupSetUpButton.click();
+  await expect(page).toHaveURL(/\/groups\/hybrid\/company-details\/[0-9a-f-]{36}$/, { timeout: 60000 });
+  saveRunState({ secondGroupId: page.url().split('/').pop(), secondGaEmail: secondGroup().groupAdmin.email });
+});
+
+Then('the set-up of the second group opens on step {string}', async ({ page, $testInfo }, step: string) => {
+  await expect(page).toHaveURL(new RegExp(`/groups/hybrid/${STEP_PATH[step]}/${readRunState().secondGroupId}$`), { timeout: 60000 });
+  await expect(companyDetails().groupNameInput).toHaveValue(secondGroup().groupName);
+  await evidence(page, $testInfo, 'second group company details');
+});
+
+When('the Portal Admin completes Company Details and Enrollment Dates of the second group', async ({ page, $testInfo }) => {
+  const id = readRunState().secondGroupId;
+  const c = companyDetails();
+  if (!(await c.sameAsBusinessAddress.isChecked())) await c.sameAsBusinessAddress.check({ force: true });
+  await c.chooseOption(c.organizationTypeSelect, scenario.data.companyDetails.organizationType);
+  await c.einRadio.check({ force: true });
+  await c.enterTin(secondGroup().tin);
+  await c.nextButton.click();
+  await expect(page).toHaveURL(new RegExp(`/groups/hybrid/enrollment-dates/${id}$`), { timeout: 60000 });
+  const e = enrollmentDates();
+  const oe = scenario.data.openEnrollment;
+  await e.enterDate(e.startDateInput, oe.startDate);
+  await e.enterDate(e.endDateInput, oe.endDate);
+  await e.page.locator('label[for="startDateValue"]').click();
+  await e.nextButton.click();
+  await expect(page).toHaveURL(new RegExp(`/groups/hybrid/employee-census/${id}$`), { timeout: 60000 });
+});
+
+Then('Member Census offers {string} and {string} but not Complete Setup', async ({ page, $testInfo }, send: string, previous: string) => {
+  await expect(page.getByRole('button', { name: send, exact: true })).toBeEnabled();
+  await expect(page.getByRole('button', { name: previous, exact: true })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Complete Setup', exact: true })).toHaveCount(0);
+  await evidence(page, $testInfo, 'second group census as portal admin');
+});
+
+When('the Portal Admin clicks Save and Send to Group', async ({ page }) => {
+  await page.getByRole('button', { name: 'Save and Send to Group', exact: true }).click();
+});
+
+Then('the confirmation {string} is shown with {string} and {string}', async ({ page, $testInfo }, text: string, cancel: string, confirm: string) => {
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('Please Confirm');
+  await expect(dialog).toContainText(text);
+  await expect(dialog.getByRole('button', { name: cancel, exact: true })).toBeEnabled();
+  await expect(dialog.getByRole('button', { name: confirm, exact: true })).toBeEnabled();
+  await evidence(page, $testInfo, 'save and send confirmation');
+});
+
+When('the Portal Admin confirms Save and Send', async ({ page, $testInfo }) => {
+  onlyOncePerRun($testInfo, 'secondGroupSentAt', 'Sending the second group to its Group Admin');
+  saveRunState({ secondGroupSentAt: new Date().toISOString() });
+  await page.getByRole('dialog').getByRole('button', { name: 'Save and Send', exact: true }).click();
+  await expect(page).not.toHaveURL(/\/employee-census\//, { timeout: 60000 });
+  await evidence(page, $testInfo, 'second group sent');
+});
+
+Then('the Group Admin of the second group receives the email {string}', async ({}, subject: string) => {
+  const s = readRunState();
+  const mail = await waitForMessage(s.secondGaEmail, subject, new Date(s.secondGroupSentAt));
+  expect(mail.links.some((l) => /\/account-invitation\?/.test(l)), 'Invitation email has the activation link').toBeTruthy();
+});
+
+// Member invitations
+const enrollmentLink = () => {
+  const link = (readRunState().memberInviteLinks ?? []).find((l: string) => /\/member-onboarding/.test(l));
+  expect(link, 'The invitation has a member-onboarding link').toBeTruthy();
+  return link as string;
+};
+
+Then("the enrollment link in the members' invitation uses the agent's website suffix", async ({ $testInfo }) => {
+  const suffix = requireFromRun($testInfo, 'agentSuffix', 'Adding the agent');
+  expect(enrollmentLink()).toContain(`/${suffix}/member-onboarding`);
+});
+
+When('a member opens the enrollment link from the invitation', async ({ page, $testInfo }) => {
+  requireFromRun($testInfo, 'memberInviteLinks', 'The member invitations');
+  await page.context().clearCookies();
+  await page.goto(enrollmentLink());
+});
+
+Then('the member sign-up asks for the email address and offers Send Code and Sign In', async ({ page, $testInfo }) => {
+  await expect(page.getByText('Getting Started', { exact: true })).toBeVisible({ timeout: 60000 });
+  await expect(page.getByRole('textbox', { name: 'Email Address' })).toBeEditable();
+  await expect(page.getByRole('button', { name: 'Send Code', exact: true })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Sign In', exact: true })).toBeEnabled();
+  await evidence(page, $testInfo, 'member sign-up');
+});
+
+When('the Group Admin opens Members', async ({ $testInfo }) => {
+  requireFromRun($testInfo, 'setupCompletedAt', 'Completing the Hybrid set-up');
+  const g = pageObject<GroupAccountPage>('Group Account Page');
+  await g.open(readRunState().groupId);
+  await g.tab('Members').click();
+});
+
+Then('every test member is listed with the enrollment status {string}', async ({ page, $testInfo }, status: string) => {
+  const g = pageObject<GroupAccountPage>('Group Account Page');
+  const table = page.getByTestId('tableCard').getByRole('table');
+  await expect(g.tableRow(scenario.data.members[0].lastName)).toBeVisible();
+  const headers = await table.getByRole('row').first().getByRole('cell').allInnerTexts();
+  const statusColumn = headers.findIndex((h) => h.trim() === 'Status');
+  expect(statusColumn, 'Members table has a Status column').toBeGreaterThan(-1);
+  for (const m of scenario.data.members as CensusMember[]) {
+    const row = g.tableRow(`${m.lastName}, ${m.firstName}`);
+    await expect(row, `${m.lastName}, ${m.firstName} is listed`).toHaveCount(1);
+    await expect(row.getByRole('cell').nth(statusColumn), `Status of ${m.lastName}, ${m.firstName}`).toHaveText(status);
+  }
+  await evidence(page, $testInfo, 'members status');
 });
