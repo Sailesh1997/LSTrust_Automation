@@ -1,17 +1,14 @@
-@regression
+@regression @sanity
 Feature: Sanity - every user can sign in and reach their part of the portal
-  Quick checks that each kind of user lands where they should, sees only their own menu, can open each menu page
-  and their profile, and can sign out: the Portal Admin, the Principal Agent onboarded by Producer Onboarding,
-  the Group Admin of the group set up by Group Onboarding and the consumer (employee) who enrolled in the
-  end-to-end chain. The users come from those features earlier in the same run; on their own these checks are
-  reported as Blocked.
+  Each user signs in, sees their own menu and profile, and signs out.
+  Uses the users created by the other features in the same run.
 
   Background:
     Given the "sanity" test data is loaded
 
   # ---------- Sign-in page ----------
 
-  @smoke @sanity @visitor
+  @smoke @visitor
   Scenario: The sign-in page refuses an unknown user and empty fields
     When a visitor opens the sign-in page
     And the visitor signs in with an email address that has no account
@@ -23,7 +20,7 @@ Feature: Sanity - every user can sign in and reach their part of the portal
 
   # ---------- Portal Admin ----------
 
-  @smoke @sanity @portalAdmin
+  @smoke @portalAdmin
   Scenario: The Portal Admin dashboard shows the summary tiles and the work lists
     Given the Portal Admin is signed in
     When the user opens "Dashboard" from the menu
@@ -34,7 +31,7 @@ Feature: Sanity - every user can sign in and reach their part of the portal
       | Active Agents    |
     And the dashboard shows the search box, My Activities and My Work List
 
-  @sanity @portalAdmin
+  @portalAdmin
   Scenario: The Portal Admin menu lists every admin area and each page opens
     Given the Portal Admin is signed in
     Then the menu shows exactly:
@@ -63,7 +60,7 @@ Feature: Sanity - every user can sign in and reach their part of the portal
       | Users      | Manage Users     | /manage-users                         |
       | Contact Us | Contact Us       | /contact-us                           |
 
-  @sanity @portalAdmin
+  @portalAdmin
   Scenario: The Portal Admin profile shows the role, status and email
     Given the Portal Admin is signed in
     When the user opens "My User Profile" from the menu
@@ -71,7 +68,7 @@ Feature: Sanity - every user can sign in and reach their part of the portal
 
   # ---------- Principal Agent ----------
 
-  @smoke @sanity @principalAgent
+  @smoke @principalAgent
   Scenario: The agent's dashboard shows the Principal Agent role, the agency and the agent tiles
     Given the agent onboarded earlier in this run is signed in
     Then the header shows the role "Principal Agent" and the agency of the agent
@@ -82,7 +79,7 @@ Feature: Sanity - every user can sign in and reach their part of the portal
       | Active Agents |
     And the dashboard shows the search box, My Activities and My Work List
 
-  @sanity @principalAgent
+  @principalAgent
   Scenario: The agent's menu has no admin-only areas and each page opens
     Given the agent onboarded earlier in this run is signed in
     Then the menu shows exactly:
@@ -104,7 +101,7 @@ Feature: Sanity - every user can sign in and reach their part of the portal
       | Invited Agencies | Invited Agencies | /agency/invited         |
       | Contact Us       | Contact Us       | /contact-us             |
 
-  @sanity @principalAgent
+  @principalAgent
   Scenario: The agent's profile shows the details entered when the agent was added
     Given the agent onboarded earlier in this run is signed in
     When the user opens "My User Profile" from the menu
@@ -112,7 +109,7 @@ Feature: Sanity - every user can sign in and reach their part of the portal
 
   # ---------- Group Admin ----------
 
-  @smoke @sanity @groupAdmin
+  @smoke @groupAdmin
   Scenario: The Group Admin lands on the group's account and sees only the Group Admin areas
     Given the Group Admin who completed the set-up earlier in this run is signed in
     Then the Group Admin is on My Account of the group
@@ -127,7 +124,7 @@ Feature: Sanity - every user can sign in and reach their part of the portal
       | Users      | Manage Users | /manage-users |
       | Contact Us | Contact Us   | /contact-us   |
 
-  @sanity @groupAdmin
+  @groupAdmin
   Scenario: The Group Admin's profile shows the details entered when the group was added
     Given the Group Admin who completed the set-up earlier in this run is signed in
     When the user opens "My User Profile" from the menu
@@ -135,8 +132,8 @@ Feature: Sanity - every user can sign in and reach their part of the portal
 
   # ---------- Employee (consumer) ----------
 
-  # Not @smoke: the consumer comes from the end-to-end chain, which the smoke run leaves out.
-  @sanity @employee
+  # Not in smoke: the consumer comes from the e2e chain
+  @employee
   Scenario: The consumer signs in on the agent's member login and picks up the enrollment
     Given the consumer who created an account earlier in this run
     When the consumer signs in on the agent's member login page
@@ -145,20 +142,20 @@ Feature: Sanity - every user can sign in and reach their part of the portal
 
   # ---------- Sign out (last, so the sessions above are not affected) ----------
 
-  @sanity @employee
+  @employee
   Scenario: The consumer signs out of the enrollment
     Given the consumer who created an account earlier in this run
     When the consumer signs in on the agent's member login page
     And the consumer signs out of the enrollment
     Then the quote page of the agent's website is shown with nobody signed in
 
-  @sanity @portalAdmin
+  @portalAdmin
   Scenario: The Portal Admin logs out and Back does not reopen the portal
     Given the Portal Admin is signed in
     When the Portal Admin signs out
     Then the portal sign-in page is displayed and Back does not reopen the portal
 
-  @sanity @principalAgent
+  @principalAgent
   Scenario: The agent logs out to the sign-in page of their own website
     Given the agent onboarded earlier in this run is signed in
     When the agent signs out

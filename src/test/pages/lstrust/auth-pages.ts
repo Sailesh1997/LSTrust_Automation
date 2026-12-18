@@ -46,7 +46,7 @@ export class PortalShell extends BasePage {
   }
 
   pageTitle(title: string): Locator {
-    // The header holds the title twice (one copy for small screens), so only the visible one is checked.
+    // Title is in the header twice (mobile copy), check the visible one
     return this.header.getByText(title, { exact: true }).filter({ visible: true }).first();
   }
 
@@ -128,10 +128,7 @@ export class WelcomeModal extends BasePage {
     await this.modal.waitFor({ state: 'hidden' });
   }
 
-  /**
-   * The modal can open a moment after a page loads and then covers the page. From now on, Playwright closes it
-   * automatically whenever it is in the way of a click or fill on this page, without a fixed wait.
-   */
+  /** Closes the modal automatically whenever it blocks a click or fill. */
   async closeWhenItAppears(): Promise<void> {
     if (handled.has(this.page)) return;
     handled.add(this.page);

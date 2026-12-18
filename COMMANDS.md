@@ -46,9 +46,9 @@ If a value is missing, the run stops before any test starts and lists what is mi
 | `npm run test:sanity` | Runs the **Sanity** checks: each user signs in, sees their own menu, opens each menu page and their profile, and signs out. The agent, Group Admin and consumer come from the other features of the same run, so on its own only the sign-in page and Portal Admin checks run; add `LSTRUST_RUN_ID=<an earlier run>` to reuse that run's users. |
 | `npm run test:tag -- "@groupAdmin"` | Runs everything a given user does (`@portalAdmin`, `@principalAgent`, `@groupAdmin`, `@employee`). |
 | `npm run test:group-account` | Runs Group Onboarding, then **Hybrid Group Account**: the Group Admin checks the account page of the group set up in that run. |
-| `npm run test:tag -- "@addGroup"` | Runs scenarios with any tag you pass (e.g. `@census`, `@tc-HY-05`). |
-| `npm run test:tag -- "@addGroup\|@addAgent"` | Runs scenarios with **either** tag (`\|` means OR; `--grep` takes a regular expression). |
-| `npm run test:lstrust -- --grep-invert "@census"` | Runs everything **except** scenarios with that tag. |
+| `npm run test:tag -- "@groupOnboarding"` | Runs scenarios with any tag you pass (e.g. `@smoke`, `@sanity`, `@principalAgent`). |
+| `npm run test:tag -- "@groupAdmin\|@employee"` | Runs scenarios with **either** tag (`\|` means OR; `--grep` takes a regular expression). |
+| `npm run test:lstrust -- --grep-invert "@groupOnboarding"` | Runs everything **except** scenarios with that tag. |
 | `npm run test:lstrust -- --headed` | Same run, but you can watch the browser. |
 | `npm run test:lstrust -- --debug` | Opens the Playwright Inspector to step through a test. |
 | `npm run test:lstrust -- -g "Mandatory fields are flagged"` | Runs one scenario by (part of) its name. |
@@ -64,7 +64,7 @@ If a value is missing, the run stops before any test starts and lists what is mi
 
 | Command | What it does |
 |---|---|
-| `npm run report:bdd` | Opens the **business-readable report** (`reports/cucumber-report/`): Feature → Scenario → Given/When/Then steps, each marked passed or failed, with the evidence screenshots. Use the search box to find scenarios by text or tag (e.g. `@smoke`, `@tc-HY-05`, `Group Admin`). |
+| `npm run report:bdd` | Opens the **business-readable report** (`reports/cucumber-report/`): Feature → Scenario → Given/When/Then steps, each marked passed or failed, with the evidence screenshots. Use the search box to find scenarios by text or tag (e.g. `@smoke`, `@groupOnboarding`, `Group Admin`). |
 | `npm run report` | Opens the technical HTML report (`playwright-report/`) with screenshots and, for failed tests, the trace. |
 | `npx playwright show-trace test-results/<folder>/trace.zip` | Opens the step-by-step trace for one test. |
 | `reports/execution-summary.md` | Short table from the last run: Passed, Failed, Known bug (`@fail` that failed as expected) and Blocked. In VS Code, open it and press `Ctrl+Shift+V` to see it as a table. |
@@ -86,23 +86,22 @@ If a value is missing, the run stops before any test starts and lists what is mi
 
 ## 5. Tags used in the feature files
 
-Each scenario carries only these tags, in this order: **`@smoke` → `@regression` → functionality → `@tc-…`**. `@regression` sits on the `Feature:` line, so every scenario in the file inherits it.
+Only four kinds of tag are used:
 
 ```gherkin
-@regression                                  <- on the Feature line: every scenario is in the regression
-  @smoke @addAgent @portalAdmin @tc-HOS-01   <- smoke? + functionality + user + manual test case
+@regression @producerOnboarding        <- on the Feature line: every scenario of the file inherits both
+  @smoke @portalAdmin                  <- on the scenario: smoke (if it is in the quick check) + user(s)
   Scenario: Add Agent page shows the onboarding steps, every field and the actions
 ```
 
 | Tag | Meaning |
 |---|---|
-| `@smoke` | Fast, critical subset. Runs on every pull request. |
 | `@regression` | Full regression: every automated scenario. Runs nightly. |
-| Functionality: `@requestToOnboard`, `@addAgent`, `@activation`, `@agentOnboarding`, `@agentWebsite`, `@agentDetails`, `@agentSetup`, `@inviteAgency`, `@addGroup`, `@groupSetup`, `@census`, `@groupManagement`, `@consumerEnrollment`, `@notifications`, `@groupAccount`, `@proposalList`, `@prospectDetails`, `@proposalCensus`, `@plansToQuote`, `@ratesAndPricing`, `@proposalDocument`, `@reviewAndSend`, `@sendProposal`, `@proposalDetails`, `@sanity` | The part of the portal the scenario covers. Exactly one for each scenario. |
+| `@smoke` | Fast, critical subset. Runs on every pull request. |
+| Feature: `@e2eOnboarding`, `@groupOnboarding`, `@groupAccount`, `@producerOnboarding`, `@proposals`, `@sanity` | Which feature file the scenario belongs to. |
 | User: `@portalAdmin`, `@principalAgent`, `@groupAdmin`, `@employee`, `@visitor`, `@prospect` | Who the scenario runs as: the user signed in, or whose email is checked. `@employee` is the consumer or member enrolling, `@visitor` someone not signed in (public pages, the sign-in page), `@prospect` the prospect who receives an agent's proposal. A scenario where two users act carries both. |
-| `@tc-XXX` | Manual test case ID(s) the scenario automates. The end-to-end scenarios have none. |
 
-Three status tags change how a scenario runs, so they stay where they apply (between the functionality tag and the test case IDs):
+Three status tags change how a scenario runs, so they go after the user tag(s) where they apply:
 
 | Tag | Meaning |
 |---|---|
@@ -114,7 +113,7 @@ To run one feature, name its file instead of a tag: `npx playwright test group-o
 
 Proposals and Hybrid Group Account continue the agent and the group made by Producer and Group Onboarding in the same run, so run them together with that feature (`test:proposals`, `test:group-account`). Run on their own, their scenarios are reported as Blocked.
 
-Combine tags with `--grep`, which takes a regular expression, for example `npm run test:tag -- "@smoke.*@census"` or `npm run test:tag -- "@addAgent|@addGroup"`.
+Combine tags with `--grep`, which takes a regular expression, for example `npm run test:tag -- "@smoke.*@groupAdmin"` or `npm run test:tag -- "@portalAdmin|@principalAgent"`. Tags never change the order: scenarios always run file by file (alphabetically) and top to bottom.
 
 ---
 

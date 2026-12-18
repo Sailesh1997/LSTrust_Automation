@@ -1,10 +1,7 @@
 import { newAccountPassword, portalAdmin } from './credentials';
 import { mailboxLogin } from './mailbox';
 
-/**
- * Playwright global setup: stops the run before any test starts when a credential is missing, with a message
- * that says where to add it (local env file or GitHub secret). Never prints the values.
- */
+/** Global setup: stops the run if a credential is missing. Never prints values. */
 export default async function checkCredentials(): Promise<void> {
   const problems: string[] = [];
   const check = (what: string, read: () => unknown) => {

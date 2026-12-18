@@ -2,10 +2,7 @@ import { expect } from '@playwright/test';
 import { webPage } from '../../../main/web-page';
 import { BasePage } from './base-page';
 
-/**
- * Selling agent as shown in the Agent dropdown ("Last, First").
- * Group data gives it as text; the end-to-end data gives the agent created in the same run.
- */
+/** Selling agent as shown in the Agent dropdown ("Last, First"). */
 export function sellingAgentName(d: Record<string, any>): string {
   return typeof d.agent === 'string' ? d.agent : `${d.agent.lastName}, ${d.agent.firstName}`;
 }
@@ -179,9 +176,8 @@ export class HybridCompanyDetailsPage extends HybridSetupStep {
   }
 
   /**
-   * Opens Company Details and waits until the saved group data is in the form, so later steps never type into a form
-   * that is still loading. Signing in moves the Group Admin to the set-up step they are on, and that move can arrive
-   * after this page was requested: a page that was moved away from is requested again (at most 3 times).
+   * Opens Company Details and waits for the saved data.
+   * Retries up to 3 times, as sign-in can redirect to the current set-up step.
    */
   async open(groupId: string): Promise<void> {
     for (let attempt = 1; ; attempt++) {
@@ -261,8 +257,7 @@ export class HybridMemberCensusPage extends HybridSetupStep {
 
   async uploadCensus(filePath: string): Promise<void> {
     const area = this.uploadArea.first();
-    // Record in the page when the drop area leaves "idle", so a quick upload that is already over
-    // by the time waitForUploadResult() looks is still noticed.
+    // Track when the drop area leaves idle, so a fast upload isn't missed
     await area.evaluate((el) => {
       const tracked = el as HTMLElement & { lsUploadSeen?: boolean; lsUploadObserver?: MutationObserver };
       tracked.lsUploadObserver?.disconnect();
@@ -275,10 +270,7 @@ export class HybridMemberCensusPage extends HybridSetupStep {
     await area.locator('input[type="file"]').setInputFiles(filePath);
   }
 
-  /**
-   * Waits until the uploaded file has been read: the drop area goes uploading -> uploaded -> idle
-   * and the result panel ("Complete" or "Needs attention") is shown.
-   */
+  /** Waits for the upload result panel ("Complete" or "Needs attention"). */
   async waitForUploadResult(): Promise<void> {
     const area = this.uploadArea.first();
     const uploadStarted = () =>

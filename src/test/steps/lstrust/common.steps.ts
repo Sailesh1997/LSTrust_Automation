@@ -13,12 +13,7 @@ const { Before, Given, When, Then } = createBdd();
 
 export const scenario: { data: DataSet } = { data: {} };
 
-/**
- * Starts every scenario: waits out a recent firewall block, routes the portal's requests (cache + retries) and
- * registers the page objects. The generic web steps of src/main are not loaded for LS Trust, so this hook does their
- * set-up itself. No page is opened here: the first step of every scenario opens the page it needs (sign-in, an email
- * link or a page's open()), so the portal is not loaded twice.
- */
+/** Runs before every scenario: firewall cool-down, request routing and page objects. */
 Before(async ({ page, $testInfo }) => {
   scenario.data = {};
   signedInAs = undefined;
@@ -33,22 +28,14 @@ export function pageObject<T extends AbstractPage>(name: string): T {
   return p as T;
 }
 
-/**
- * Attaches a screenshot to the report. Full-page by default; set EVIDENCE=viewport for quicker runs that only
- * capture the visible part of the page.
- */
+/** Attaches a screenshot to the report (EVIDENCE=viewport for the visible area only). */
 export async function evidence(page: Page, testInfo: TestInfo, label: string): Promise<void> {
   const file = testInfo.outputPath(`${label.replace(/[^A-Za-z0-9]+/g, '-').toLowerCase()}.png`);
   await page.screenshot({ path: file, fullPage: process.env.EVIDENCE !== 'viewport' });
   await testInfo.attach(label, { path: file, contentType: 'image/png' });
 }
 
-/**
- * Call just before an action that creates something in the portal (an agent, a group, an invitation, an account).
- * If this run already did it (an earlier attempt of the same test, or an earlier run continued with the same
- * LSTRUST_RUN_ID), doing it again would only be refused as a duplicate and hide the real problem, so the test stops
- * here with a message that says so.
- */
+/** Stops the test if this run already created it, instead of hitting a duplicate error. */
 export function onlyOncePerRun(testInfo: TestInfo, key: string, what: string): void {
   if (readRunState()[key] === undefined) return;
   const by = testInfo.retry ? 'by an earlier attempt of this test' : `by an earlier run with LSTRUST_RUN_ID=${runId()}`;
@@ -66,10 +53,7 @@ export function requireFromRun(testInfo: TestInfo, key: string, what: string): a
 /** Email of the user signed in by signIn() in this scenario (used to drop their saved session on Log Out). */
 let signedInAs: string | undefined;
 
-/**
- * Signs the user in. A session saved earlier in this run and feature is re-used when it still opens the portal;
- * otherwise the user signs in through the login page and the new session is saved for the next scenarios.
- */
+/** Signs the user in, reusing the saved session of this run when it still works. */
 export async function signIn(page: Page, user: { email: string; password: string }): Promise<void> {
   const shell = pageObject<PortalShell>('Portal Shell');
   if (await shell.userMenu.isVisible().catch(() => false)) await shell.clearSession();
@@ -105,7 +89,7 @@ Given('the {string} test data is loaded', async ({}, setName: string) => {
   scenario.data = loadDataSet(setName);
 });
 
-// Adds a second data set to the one loaded; the run state stays that of the first (the feature this one continues).
+// Adds a second test data set on top of the loaded one
 Given('the {string} test data is added', async ({}, setName: string) => {
   scenario.data = { ...scenario.data, ...readDataSet(setName) };
 });
@@ -117,7 +101,7 @@ Given('the Portal Admin is signed in', async ({ page }) => {
 
 When(/^the (?:Portal Admin|agent|Group Admin) signs out$/, async () => {
   await pageObject<PortalShell>('Portal Shell').signOut();
-  // The saved copy of this session is dropped, so the next sign-in of this user is a real one.
+  // Drop the saved session so the next sign-in is a real one
   if (signedInAs) forgetSession(signedInAs);
 });
 

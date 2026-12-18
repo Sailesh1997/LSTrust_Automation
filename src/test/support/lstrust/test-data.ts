@@ -7,10 +7,7 @@ export type DataSet = Record<string, any>;
 const pad = (n: number) => String(n).padStart(2, '0');
 const mdy = (d: Date) => `${pad(d.getMonth() + 1)}/${pad(d.getDate())}/${d.getFullYear()}`;
 
-/**
- * The run's name, set once per run in playwright.config.ts: YYMMDD-HHmmss, e.g. 261217-191230. It contains the year
- * and the seconds, so it never comes back and two runs started in the same minute still differ.
- */
+/** Run name, YYMMDD-HHmmss, e.g. 261217-191230. */
 export function runId(): string {
   return process.env.LSTRUST_RUN_ID ?? 'local';
 }
@@ -19,9 +16,8 @@ export function runId(): string {
 const RUN_NUMBER_EPOCH = Date.UTC(2026, 0, 1);
 
 /**
- * An 8-digit number for this run, for fields with a fixed length (NPN = prefix + 8 digits, TIN and SSN = 1 + 8
- * digits). It counts 10-second steps since 1 January 2026, so it does not repeat for 31 years. A run name in the
- * older DDMM-HHmm form keeps its old digits, so an earlier run can still be continued with LSTRUST_RUN_ID.
+ * 8-digit number unique to this run, for fixed-length fields (NPN, TIN, SSN).
+ * Old DDMM-HHmm run names keep their old digits.
  */
 export function runDigits(): string {
   const id = runId();
@@ -68,10 +64,7 @@ function resolve(value: any): any {
   return value;
 }
 
-/**
- * Run state is kept per test-data set, so chained features (each loads its own set in the Background)
- * never overwrite each other's agent, group or consumer when they run in the same run.
- */
+/** Run state is kept per test data set so chained features don't overwrite each other. */
 let stateScope = 'default';
 
 export function loadDataSet(name: string): DataSet {
@@ -79,10 +72,7 @@ export function loadDataSet(name: string): DataSet {
   return readDataSet(name);
 }
 
-/**
- * Reads a test-data set without changing which run state the feature uses. A feature that continues another one
- * (Proposals continues Producer Onboarding) loads that feature's set first, then adds its own with this.
- */
+/** Reads a test data set without changing the run state in use. */
 export function readDataSet(name: string): DataSet {
   const env = process.env.ENV ?? 'dev';
   const file = path.resolve(process.cwd(), 'src/test/resources/test-data/lstrust', env, `${name}.json`);
@@ -116,9 +106,8 @@ export function sessionDir(): string {
 }
 
 /**
- * Records values for later scenarios of this run. Pass `userStatusChanged` for a milestone that changes what a user's
- * login carries (account activated, onboarding done, set-up complete...): the saved sessions are then dropped, so the
- * next sign-in of each user is a real one. Other values (ids, emails, timestamps) keep the saved sessions.
+ * Saves values for later scenarios of this run.
+ * Pass userStatusChanged when a user's status changes, so saved sessions are dropped.
  */
 export function saveRunState(values: Record<string, any>, options: { userStatusChanged?: boolean } = {}): void {
   const f = stateFile();

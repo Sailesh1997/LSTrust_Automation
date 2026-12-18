@@ -1,19 +1,14 @@
-@regression
+@regression @groupOnboarding
 Feature: Group Onboarding (Hybrid)
-  The Portal Admin adds a Hybrid employer group and invites its Group Admin.
-  The Group Admin activates the account and completes the three set-up steps:
-  Company Details, Enrollment Dates and Member Census.
-
-  Scenarios that continue the onboarding use the group created earlier in the same run.
-  When that group could not be created, they are reported as Blocked instead of Failed.
-  Scenarios tagged @todo are written but their steps are not implemented yet; they are not run.
+  Portal Admin adds a Hybrid group and invites the Group Admin.
+  Group Admin activates the account and completes Company Details, Enrollment Dates and Member Census.
 
   Background:
     Given the "group-onboarding" test data is loaded
 
   # ---------- Add New Employer Group ----------
 
-  @smoke @addGroup @portalAdmin @tc-HY-01 @tc-HY-02
+  @smoke @portalAdmin
   Scenario: Add New Employer Group page shows every Hybrid field, section and action
     Given the Portal Admin is signed in
     When the Portal Admin opens Add New Employer Group
@@ -41,7 +36,7 @@ Feature: Group Onboarding (Hybrid)
     And the Products & Carriers section is not offered for a Hybrid group
     And the "Send to Group" and "Start Group Set-Up" buttons are enabled
 
-  @addGroup @portalAdmin @tc-HY-04 @tc-GROUP_001 @tc-HOS-10 @tc-SAN-055
+  @portalAdmin
   Scenario: Mandatory fields are flagged when an empty Hybrid group is sent
     Given the Portal Admin is signed in
     And the Portal Admin opens Add New Employer Group
@@ -60,7 +55,7 @@ Feature: Group Onboarding (Hybrid)
       | Group Admin Email        |
     And the Add New Employer Group page is still displayed
 
-  @addGroup @portalAdmin @tc-HY-05 @tc-SAN-057 @tc-SAN-058 @tc-SAN-059
+  @portalAdmin
   Scenario Outline: Add Group rejects "<value>" in <field>
     Given the Portal Admin is signed in
     And the Portal Admin opens Add New Employer Group
@@ -78,7 +73,7 @@ Feature: Group Onboarding (Hybrid)
       | Group Admin Email        | laura.whitfield@      | Invalid email                      |
       | Group Admin Phone        | 12345                 | Invalid phone number               |
 
-  @addGroup @portalAdmin @tc-HY-05 @tc-GROUP_005 @tc-GROUP_006 @tc-SAN-056
+  @portalAdmin
   Scenario Outline: Eligible Member Count "<value>" is refused
     Given the Portal Admin is signed in
     And the Portal Admin opens Add New Employer Group
@@ -91,15 +86,14 @@ Feature: Group Onboarding (Hybrid)
       | value |
       | 1.5   |
 
-    # Open bug 22 (Master GROUP_005, GROUP_006): 0 and -5 are accepted with no message.
-    # Commented out until the bug is fixed; uncomment it (and drop @fail) to check the fix.
+    # Known bug 22: 0 and -5 are accepted with no message
     # @fail
     # Examples:
     #   | value |
     #   | 0     |
     #   | -5    |
 
-  @addGroup @portalAdmin @tc-GROUP_008
+  @portalAdmin
   Scenario: An effective date typed without separators is formatted as a date
     Given the Portal Admin is signed in
     And the Portal Admin opens Add New Employer Group
@@ -107,7 +101,7 @@ Feature: Group Onboarding (Hybrid)
     When the Portal Admin types the first of next month without separators in "Requested Effective Date"
     Then the effective date is shown as MM/DD/YYYY
 
-  @addGroup @portalAdmin @tc-HY-09 @tc-GROUP_002 @tc-HOS-11
+  @portalAdmin
   Scenario: A Group Admin email that already belongs to a portal user is rejected
     Given the Portal Admin is signed in
     And the Portal Admin opens Add New Employer Group
@@ -115,8 +109,8 @@ Feature: Group Onboarding (Hybrid)
     When the Portal Admin enters the email of an existing portal user as the Group Admin Email
     Then the group field "Group Admin Email" shows the message "A User with this email address already exists"
 
-  # The Traditional catalog shows no products on DEV (even with a state and an effective date), so no product can be picked.
-  @addGroup @portalAdmin @todo @tc-HY-03
+  # Pending: Traditional catalog has no products on DEV
+  @portalAdmin @todo
   Scenario: Products picked under Traditional are dropped when the category is switched to Hybrid
     Given the Portal Admin is signed in
     And the Portal Admin opens Add New Employer Group
@@ -125,8 +119,8 @@ Feature: Group Onboarding (Hybrid)
     Then the Products & Carriers section is not offered for a Hybrid group
     And no product is kept for the group
 
-  # Needs test data: an agent who was invited but never finished onboarding (and, below, a terminated agent).
-  @addGroup @portalAdmin @todo @tc-HY-06 @tc-PJ-43 @tc-SAN-020
+  # Pending: needs an invited agent who never finished onboarding, and a terminated agent
+  @portalAdmin @todo
   Scenario: An agent who has not finished onboarding is not offered as the selling agent
     Given the Portal Admin is signed in
     And the Portal Admin opens Add New Employer Group
@@ -134,7 +128,7 @@ Feature: Group Onboarding (Hybrid)
     When the Portal Admin searches the Agent field for the invited agent from the test data
     Then the invited agent is not offered
 
-  @addGroup @portalAdmin @todo @tc-PJ-45
+  @portalAdmin @todo
   Scenario: A terminated agent is not offered as the selling agent
     Given the Portal Admin is signed in
     And the Portal Admin opens Add New Employer Group
@@ -142,7 +136,7 @@ Feature: Group Onboarding (Hybrid)
     When the Portal Admin searches the Agent field for the terminated agent from the test data
     Then the terminated agent is not offered
 
-  @addGroup @portalAdmin @tc-PJ-44
+  @portalAdmin
   Scenario: An active, licensed agent can be picked and the agency is filled in
     Given the Portal Admin is signed in
     And the Portal Admin opens Add New Employer Group
@@ -151,7 +145,7 @@ Feature: Group Onboarding (Hybrid)
     Then the agency of the selected agent is filled in
     And no message is shown under the Agent
 
-  @smoke @addGroup @portalAdmin @tc-HY-07 @tc-GROUP_004 @tc-HOS-12 @tc-HOS-13
+  @smoke @portalAdmin
   Scenario: Portal Admin creates a Hybrid group and the Group Admin is invited
     Given the Portal Admin is signed in
     And the Portal Admin opens Add New Employer Group
@@ -164,8 +158,8 @@ Feature: Group Onboarding (Hybrid)
     And the new group is shown with status "Pending", its effective date and its agent
     And the Group Admin receives the email "It's Time: Set Up Your Group Account Now"
 
-  # DEV has no "Hybrid Groups" queue (Groups is one list with filters), and every run's group has the same name.
-  @groupManagement @portalAdmin @todo @tc-GROUP_009 @tc-HY-42
+  # Pending: no Hybrid Groups queue on DEV
+  @portalAdmin @todo
   Scenario: The new group is found in Groups and in the Hybrid Groups queue
     Given the Hybrid group created earlier in this run
     And the Portal Admin is signed in
@@ -176,9 +170,8 @@ Feature: Group Onboarding (Hybrid)
 
   # ---------- Group Admin activation ----------
 
-  # Open DEV bug: a wrong code shows the raw backend error (GraphQL error / traceId) instead of a readable message.
-  # Commented out until the bug is fixed; uncomment it (and drop @fail) to check the fix.
-  # @activation @groupAdmin @fail @tc-HY-11
+  # Known bug: wrong code shows the raw backend error (GraphQL / traceId)
+  # @groupAdmin @fail
   # Scenario: A wrong verification code is rejected with a clear message
   #   Given the Hybrid group created earlier in this run
   #   When the Group Admin opens the invitation link and requests a verification code
@@ -186,7 +179,7 @@ Feature: Group Onboarding (Hybrid)
   #   When the Group Admin enters the verification code "000000"
   #   Then the code is rejected with a clear message and the verification code page stays open
 
-  @smoke @activation @groupAdmin @tc-HY-10 @tc-HY-11 @tc-HY-71 @tc-GA_001 @tc-HOS-14
+  @smoke @groupAdmin
   Scenario: Group Admin activates the account with a strong password
     Given the Hybrid group created earlier in this run
     When the Group Admin opens the invitation link and requests a verification code
@@ -216,7 +209,7 @@ Feature: Group Onboarding (Hybrid)
 
   # ---------- Set-up step 1: Company Details ----------
 
-  @smoke @groupSetup @groupAdmin @tc-HY-12 @tc-HY-13 @tc-HY-14 @tc-GA_003 @tc-HOS-16
+  @smoke @groupAdmin
   Scenario: Company Details shows the group data and validates organisation and mailing address
     Given the Group Admin of the group created earlier in this run is signed in
     When the Group Admin opens set-up step "Company Details"
@@ -232,7 +225,7 @@ Feature: Group Onboarding (Hybrid)
     When the Group Admin completes Company Details with a valid organisation type and EIN
     Then the Hybrid set-up opens on step "Enrollment Dates"
 
-  @groupSetup @groupAdmin @tc-HY-16 @tc-GA_002 @tc-HOS-15
+  @groupAdmin
   Scenario: Company Details cannot continue with required fields empty
     Given the Group Admin of the group created earlier in this run is signed in
     When the Group Admin opens set-up step "Company Details"
@@ -240,8 +233,8 @@ Feature: Group Onboarding (Hybrid)
     Then the company field "Eligible Member Count" shows the message "Required"
     And Company Details stays open
 
-  # The field keeps only digits and at most 9 of them, so a 10-digit value cannot be typed.
-  @groupSetup @groupAdmin @tc-HY-15 @tc-GA_002 @tc-SAN-060
+  # TIN field takes max 9 digits, so 10 digits can't be typed
+  @groupAdmin
   Scenario Outline: Tax ID "<tin>" is refused
     Given the Group Admin of the group created earlier in this run is signed in
     When the Group Admin opens set-up step "Company Details"
@@ -254,8 +247,8 @@ Feature: Group Onboarding (Hybrid)
       | 12345678   |
       | 12-34A6789 |
 
-  # taxIdOfAnotherGroup in the test data is the Tax ID of a group set up on DEV by an earlier run (18-Dec).
-  @groupSetup @groupAdmin @tc-HY-15 @tc-SAN-060
+  # taxIdOfAnotherGroup = TIN of a group created on DEV (18-Dec run)
+  @groupAdmin
   Scenario: A Tax ID already used by another group is refused
     Given the Group Admin of the group created earlier in this run is signed in
     When the Group Admin opens set-up step "Company Details"
@@ -265,7 +258,7 @@ Feature: Group Onboarding (Hybrid)
 
   # ---------- Set-up step 2: Enrollment Dates ----------
 
-  @groupSetup @groupAdmin @tc-HY-17 @tc-HY-18 @tc-GA_004 @tc-HOS-17
+  @groupAdmin
   Scenario: Enrollment Dates requires both dates and an end date after the start date
     Given the Group Admin of the group created earlier in this run is signed in
     When the Group Admin opens set-up step "Enrollment Dates"
@@ -275,36 +268,35 @@ Feature: Group Onboarding (Hybrid)
     When the Group Admin enters open enrollment from "{DATE+10}" to "{DATE+8}" and clicks Next
     Then the end date shows the message "Date must be after Open Enrollment Start Date"
 
-  @groupSetup @groupAdmin @tc-HY-19
+  @groupAdmin
   Scenario: Open enrollment cannot start in the past
     Given the Group Admin of the group created earlier in this run is signed in
     When the Group Admin opens set-up step "Enrollment Dates"
     And the Group Admin enters open enrollment from "{DATE-3}" to "{MID_OF_MONTH+1}" and clicks Next
     Then the open enrollment dates are refused and Enrollment Dates stays open
 
-  # Open DEV bug: an open enrollment ending after the 15th is saved and set-up moves on to Member Census.
-  # Commented out until the bug is fixed; uncomment it (and drop @fail) to check the fix.
-  # @groupSetup @groupAdmin @fail @tc-HY-73 @tc-SAN-061
+  # Known bug: open enrollment ending after the 15th is accepted
+  # @groupAdmin @fail
   # Scenario: Open enrollment must end by the 15th of the month before the effective date
   #   Given the Group Admin of the group created earlier in this run is signed in
   #   When the Group Admin opens set-up step "Enrollment Dates"
   #   And the Group Admin enters open enrollment from "{DATE+10}" to "{DAY16_OF_MONTH+1}" and clicks Next
   #   Then the open enrollment dates are refused and Enrollment Dates stays open
 
-  @groupSetup @groupAdmin @tc-HY-73 @tc-HY-20
+  @groupAdmin
   Scenario: The end date defaults to the 15th of the month before the effective date
     Given the Group Admin of the group created earlier in this run is signed in
     When the Group Admin opens set-up step "Enrollment Dates"
     Then the open enrollment end date is the 15th of the month before the effective date
 
-  @smoke @groupSetup @groupAdmin @tc-HY-18 @tc-GA_005 @tc-HOS-18
+  @smoke @groupAdmin
   Scenario: Valid open enrollment dates are saved
     Given the Group Admin of the group created earlier in this run is signed in
     When the Group Admin opens set-up step "Enrollment Dates"
     And the Group Admin enters the open enrollment dates from the test data and clicks Next
     Then the Hybrid set-up opens on step "Member Census"
 
-  @groupSetup @groupAdmin @tc-HY-34
+  @groupAdmin
   Scenario: Previous and Next keep the entered data
     Given the Group Admin of the group created earlier in this run is signed in
     When the Group Admin opens set-up step "Member Census"
@@ -314,14 +306,14 @@ Feature: Group Onboarding (Hybrid)
     When the Group Admin clicks Next
     Then the Hybrid set-up opens on step "Member Census"
 
-  @groupSetup @groupAdmin @tc-HY-72 @tc-HY-77
+  @groupAdmin
   Scenario: Hybrid set-up steps use Member wording and show no help links
     Given the Group Admin of the group created earlier in this run is signed in
     Then no Hybrid set-up step shows "View Page Instructions" or "Watch Video"
     And no Hybrid set-up step says "Employee"
 
-  # The addresses of the old Policyholder Signature page and of the Traditional set-up pages are not known yet.
-  @groupSetup @groupAdmin @todo @tc-HY-38 @tc-HY-60
+  # Pending: page URLs not known yet
+  @groupAdmin @todo
   Scenario: Old and Traditional set-up links lead back to the Hybrid wizard
     Given the Group Admin of the group created earlier in this run is signed in
     When the Group Admin opens the old Policyholder Signature link of the group
@@ -331,7 +323,7 @@ Feature: Group Onboarding (Hybrid)
 
   # ---------- Set-up step 3: Member Census ----------
 
-  @census @groupAdmin @tc-HY-24 @tc-CENSUS_011
+  @groupAdmin
   Scenario: Member Census accepts only Excel files
     Given the Group Admin of the group created earlier in this run is signed in
     When the Group Admin opens set-up step "Member Census"
@@ -341,7 +333,7 @@ Feature: Group Onboarding (Hybrid)
     When the Group Admin uploads "src/test/resources/test-files/census-notes.txt" as the census
     Then the census upload shows "This isn't an Excel file. Use the template, saved as .xls or .xlsx."
 
-  @census @groupAdmin @tc-HY-21 @tc-CENSUS_001 @tc-SAN-051
+  @groupAdmin
   Scenario: The census template downloads with its instructions
     Given the Group Admin of the group created earlier in this run is signed in
     When the Group Admin opens set-up step "Member Census"
@@ -349,7 +341,7 @@ Feature: Group Onboarding (Hybrid)
     Then the template is an Excel file with the sheets "Data File Template" and "Upload Instructions"
     And the template has the census columns
 
-  @census @groupAdmin @tc-HY-23 @tc-GA_006
+  @groupAdmin
   Scenario: Set-up cannot be completed while a census member has no email address
     Given the Group Admin of the group created earlier in this run is signed in
     When the Group Admin opens set-up step "Member Census"
@@ -358,7 +350,7 @@ Feature: Group Onboarding (Hybrid)
     Then the page message "All steps must be completed before set-up can be finished." is shown
     And Member Census stays open
 
-  @census @groupAdmin @tc-HY-23 @tc-HOS-20
+  @groupAdmin
   Scenario: A census row without an email address is reported after upload
     Given the Group Admin of the group created earlier in this run is signed in
     When the Group Admin opens set-up step "Member Census"
@@ -366,7 +358,7 @@ Feature: Group Onboarding (Hybrid)
     And the Group Admin uploads a census with the test members and one member without an email address
     Then the upload summary reports 1 member with errors
 
-  @census @groupAdmin @tc-HY-23 @tc-CENSUS_002 @tc-CENSUS_004 @tc-CENSUS_005 @tc-CENSUS_007 @tc-CENSUS_003 @tc-CENSUS_006 @tc-CENSUS_009 @tc-CENSUS_010
+  @groupAdmin
   Scenario Outline: A census row with <problem> is reported and not added
     Given the Group Admin of the group created earlier in this run is signed in
     When the Group Admin opens set-up step "Member Census"
@@ -382,17 +374,15 @@ Feature: Group Onboarding (Hybrid)
       | an invalid email address | Email Address | chloe.bennett.everestek.com |
       | a birth date in future   | Birthdate     | 01-01-{YEAR+3}              |
 
-    # Open bugs from the Master suite (CENSUS_003, CENSUS_009): these rows are accepted today.
-    # Commented out until the bug is fixed; uncomment it (and drop @fail) to check the fix.
+    # Known bug (CENSUS_003, CENSUS_009): these rows are accepted
     # @fail
     # Examples:
     #   | problem                | column    | value      |
     #   | no date of birth       | Birthdate |            |
     #   | no address             | Address 1 |            |
 
-  # Open bug (Master CENSUS_010, Bug 53): rows with errors are added to the member list in red.
-  # Commented out until the bug is fixed; uncomment it (and drop @fail) to check the fix.
-  # @census @groupAdmin @fail @tc-CENSUS_010 @tc-HY-23
+  # Known bug 53: rows with errors are added to the member list
+  # @groupAdmin @fail
   # Scenario: A census row with an error is not added to the members
   #   Given the Group Admin of the group created earlier in this run is signed in
   #   When the Group Admin opens set-up step "Member Census"
@@ -400,15 +390,14 @@ Feature: Group Onboarding (Hybrid)
   #   And the Group Admin uploads a census with the test members and one member with "Sex" set to ""
   #   Then the member with the error is not listed on the census
 
-  # Rows with errors are also added to the member list: that is open bug 53 (parked above).
-  @census @groupAdmin @tc-CENSUS_008
+  @groupAdmin
   Scenario: Two census rows with the same email address are reported
     Given the Group Admin of the group created earlier in this run is signed in
     When the Group Admin opens set-up step "Member Census"
     And the Group Admin uploads a census where two members share one email address
     Then both members are reported with "Duplicate email in file"
 
-  @census @groupAdmin @tc-HY-84
+  @groupAdmin
   Scenario: A census file that cannot be read changes nothing
     Given the Group Admin of the group created earlier in this run is signed in
     When the Group Admin opens set-up step "Member Census"
@@ -417,9 +406,8 @@ Feature: Group Onboarding (Hybrid)
     Then the upload shows "We couldn't read this file" and asks for the template columns
     And the census still lists the same members
 
-  # Open DEV bug: uploading the same members again ends in "Needs attention" (their emails are reported as in use).
-  # Commented out until the bug is fixed; uncomment it (and drop @fail) to check the fix.
-  # @census @groupAdmin @fail @tc-HY-80
+  # Known bug: re-uploading the same members shows "Needs attention" (emails in use)
+  # @groupAdmin @fail
   # Scenario: Uploading the same members again updates them instead of reporting their emails as in use
   #   Given the Group Admin of the group created earlier in this run is signed in
   #   When the Group Admin opens set-up step "Member Census"
@@ -427,9 +415,8 @@ Feature: Group Onboarding (Hybrid)
   #   And the Group Admin uploads the same draft census again
   #   Then the upload summary shows every draft member as successful and none with errors
 
-  # Open DEV bug: members missing from the new file stay on the census (the new file is added, not swapped in).
-  # Commented out until the bug is fixed; uncomment it (and drop @fail) to check the fix.
-  # @census @groupAdmin @fail @tc-HY-25 @tc-HY-80 @tc-CENSUS_012
+  # Known bug: members missing from the new file stay on the census
+  # @groupAdmin @fail
   # Scenario: Uploading a new census replaces the current one
   #   Given the Group Admin of the group created earlier in this run is signed in
   #   When the Group Admin opens set-up step "Member Census"
@@ -437,9 +424,8 @@ Feature: Group Onboarding (Hybrid)
   #   When the Group Admin uploads a census with the replacement members
   #   Then only the replacement members are listed on the census
 
-  # The test case also asks for Edit and for a confirmation before deleting. DEV offers only Delete in the row
-  # Actions and deletes at once; check with the product team whether that is the intended design.
-  @census @groupAdmin @tc-HY-26 @tc-CENSUS_013
+  # No Edit option and no delete confirmation on DEV - to confirm with product team
+  @groupAdmin
   Scenario: A census row can be deleted from its Actions menu
     Given the Group Admin of the group created earlier in this run is signed in
     When the Group Admin opens set-up step "Member Census"
@@ -448,7 +434,7 @@ Feature: Group Onboarding (Hybrid)
     And the Group Admin deletes the first member from its Actions menu
     Then the member is no longer listed, also after the page is reloaded
 
-  @groupSetup @groupAdmin @tc-HY-27 @tc-GA_006 @tc-HOS-19
+  @groupAdmin
   Scenario: Complete Setup is refused while the census is empty
     Given the Group Admin of the group created earlier in this run is signed in
     When the Group Admin opens set-up step "Member Census"
@@ -457,7 +443,7 @@ Feature: Group Onboarding (Hybrid)
     Then the page message "All steps must be completed before set-up can be finished." is shown
     And Member Census stays open
 
-  @smoke @census @groupAdmin @tc-HY-22 @tc-HY-28 @tc-HOS-21
+  @smoke @groupAdmin
   Scenario: Group Admin builds the census from a valid file
     Given the Group Admin of the group created earlier in this run is signed in
     When the Group Admin opens set-up step "Member Census"
@@ -468,7 +454,7 @@ Feature: Group Onboarding (Hybrid)
 
   # ---------- Set-up completion ----------
 
-  @smoke @groupSetup @portalAdmin @groupAdmin @tc-HY-59 @tc-GA_007 @tc-HOS-22
+  @smoke @portalAdmin @groupAdmin
   Scenario: Group Admin completes the Hybrid set-up
     Given the Group Admin of the group created earlier in this run is signed in
     When the Group Admin opens set-up step "Member Census"
@@ -478,32 +464,31 @@ Feature: Group Onboarding (Hybrid)
     Then the set-up completion page is displayed
     And the Portal Admin sees the group is no longer "In Progress" or "Pending"
 
-  # 26-Nov: no invitation arrived within 4 minutes of completion although open enrollment starts today.
-  # Confirm whether invites are sent at completion or by the nightly job before treating this as a defect.
-  @notifications @employee @todo @tc-HY-48 @tc-GA_008 @tc-HOS-23
+  # Pending: member invite not received after completion - confirm if the nightly job sends it
+  @employee @todo
   Scenario: Every census member receives the enrollment invitation
     Given the Hybrid group created earlier in this run
     Then every test member receives the email "L&S Trust - It's Time to Enroll!"
 
-  # Needs the member invitation above.
-  @notifications @employee @todo @tc-HY-90
+  # Pending: needs the member invitation
+  @employee @todo
   Scenario: The enrollment invitation carries the branded enrollment link
     Given the Hybrid group created earlier in this run
     Then the enrollment link in the members' invitation uses the agent's website suffix
     And the link opens the member sign-up for the group
 
-  @notifications @groupAdmin @tc-HY-66
+  @groupAdmin
   Scenario: The Group Admin is told that set-up is complete
     Given the Hybrid group created earlier in this run
     Then the Group Admin receives the email "Your Group Setup Is Complete"
 
-  # The agent of the test data is a shared DEV agent whose mailbox the tests cannot read.
-  @notifications @principalAgent @todo @tc-HY-66
+  # Pending: shared DEV agent mailbox can't be read
+  @principalAgent @todo
   Scenario: The agent is told that the group set-up is complete
     Given the Hybrid group created earlier in this run
     Then the agent of the group receives the set-up complete email
 
-  @groupManagement @portalAdmin @tc-HY-39 @tc-HY-40 @tc-HY-41 @tc-HY-65
+  @portalAdmin
   Scenario: The Portal Admin sees only the Hybrid tabs on the group page
     Given the Hybrid set-up of this run is complete
     And the Portal Admin is signed in
@@ -511,8 +496,8 @@ Feature: Group Onboarding (Hybrid)
     Then the group page tabs are exactly "Account Details", "Members" and "Emails"
     And the Federal Tax ID shows only its last 4 digits
 
-  # Needs the member invitations (see above) before a member can show as Invited.
-  @groupManagement @groupAdmin @todo @tc-GA_009
+  # Pending: needs the member invitations
+  @groupAdmin @todo
   Scenario: The Group Admin follows each member's enrollment status
     Given the Group Admin of the group created earlier in this run is signed in
     When the Group Admin opens Members
@@ -520,8 +505,8 @@ Feature: Group Onboarding (Hybrid)
 
   # ---------- Set-up started by the Portal Admin ----------
 
-  # Needs a second group and Group Admin for each run; not written yet.
-  @groupSetup @portalAdmin @todo @tc-HY-08 @tc-HY-35 @tc-HY-36 @tc-SAN-070
+  # Pending: needs a second group and Group Admin per run
+  @portalAdmin @todo
   Scenario: Portal Admin starts the set-up, cannot complete it and hands it to the Group Admin
     Given the Portal Admin is signed in
     And the Portal Admin opens Add New Employer Group
@@ -537,8 +522,8 @@ Feature: Group Onboarding (Hybrid)
 
   # ---------- Group created by an agent ----------
 
-  # Not written yet: needs the agent of this run (as in the end-to-end feature) to sign in and add a group.
-  @addGroup @principalAgent @todo @tc-GROUP_003 @tc-GROUP_010 @tc-HY-68
+  # Pending: needs the run's agent to add a group
+  @principalAgent @todo
   Scenario: A principal agent creates a Hybrid group and sees it in their groups
     Given the agent from the test data is signed in
     When the agent opens Add New Employer Group

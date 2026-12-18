@@ -22,7 +22,7 @@ const journeyDate = (d: Date) => d.toLocaleDateString('en-GB', { day: '2-digit',
 /** "(912) 555-2390" from "9125552390". */
 const phone = (digits: string) => digits.replace(/^(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3');
 
-/** The values entered by Group Onboarding in this run (recorded in its run state), with the test data as fallback. */
+/** Values entered in Group Onboarding (run state), test data as fallback. */
 const entered = () => {
   const s = readRunState();
   const d = scenario.data;
@@ -61,7 +61,7 @@ Then('the account header shows the group, status {string}, its group ID, effecti
   const planYearEnd = new Date(effective.getFullYear() + 1, effective.getMonth(), effective.getDate() - 1);
   await expect(a.accountName).toContainText(d.groupName);
   await expect(a.accountStatus).toHaveText(new RegExp(`^${status}$`, 'i'));
-  // Each label and its value sit side by side with no space between them in the text.
+  // Label and value have no space between them
   await expect(a.groupNumber).toContainText(/Group ID\s*W\d+/);
   await expect(a.effectiveDate).toContainText(new RegExp(`Effective\\s*${shortDate(effective)}`));
   await expect(a.agent).toContainText(new RegExp(`Agent\\s*${d.agent}`));

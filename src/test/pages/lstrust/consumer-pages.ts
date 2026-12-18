@@ -124,10 +124,7 @@ export class EnrollEmailCodePage extends BasePage {
   }
 }
 
-/**
- * Consumer enrollment: your details and family (/<suffix>/enroll/details).
- * Field ids are taken from the portal source; the step could not be opened while the test mailbox was unavailable.
- */
+/** Consumer enrollment: details and family (/<suffix>/enroll/details). */
 @webPage
 export class EnrollDetailsPage extends BasePage {
   readonly heading = this.page.getByRole('heading', { name: /^A few details about you/ });
@@ -142,10 +139,7 @@ export class EnrollDetailsPage extends BasePage {
     return 'Enroll Details Page';
   }
 
-  /**
-   * Answers a choice question (Sex, Marital status, MEC, U.S. citizen) by the start of its option text,
-   * e.g. "Single" picks "Single (including widowed or divorced)".
-   */
+  /** Picks an option by the start of its text, e.g. "Single". */
   async answer(questionId: 'd-sex' | 'd-marital' | 'd-mec' | 'd-citizen', option: string): Promise<void> {
     const question = this.page.locator(`#${questionId}, [aria-labelledby="${questionId}-label"]`).first();
     const startsWith = new RegExp(`^${option.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`);

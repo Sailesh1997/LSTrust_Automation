@@ -23,10 +23,10 @@ export function mailboxLogin(): { user: string; secret: string } {
 /** Spam is only searched when nothing matching is found in All Mail. */
 const FOLDERS = ['[Gmail]/All Mail', '[Gmail]/Spam'];
 
-/** Emails sent up to a minute before the step's start time still count (clock skew between DEV and the mailbox). */
+/** Emails up to a minute before the step start still count (clock difference). */
 const CLOCK_SKEW_MS = 60_000;
 
-/** Only the newest emails to an address are looked at; each test address receives just a few. */
+/** Only the newest emails per address are read. */
 const SEARCH_WINDOW = 8;
 
 /** Reads the links and 6-digit codes from a downloaded email. */
@@ -47,10 +47,7 @@ async function parse(source: Buffer): Promise<MailMessage> {
   };
 }
 
-/**
- * One mailbox connection for the length of a wait: it logs in once, then each check reads only the subject and date
- * of new emails and downloads the full email only for those that match.
- */
+/** One mailbox connection per wait; downloads only matching emails. */
 class MailboxReader {
   private client?: ImapFlow;
   private readonly headers = new Map<string, { uid: number; subject: string; date: Date }>();
@@ -70,7 +67,7 @@ class MailboxReader {
       greetingTimeout: 15_000,
       socketTimeout: 60_000,
     });
-    // Connection errors also fail the command in progress, which pollMailbox handles; this only stops them being unhandled.
+    // Stops connection errors from being unhandled
     client.on('error', () => undefined);
     this.client = client;
     await client.connect();
@@ -126,10 +123,10 @@ class MailboxReader {
   }
 }
 
-/** Time between mailbox checks: emails usually arrive within a few seconds. */
+/** Time between mailbox checks. */
 const POLL_MS = 5_000;
 
-/** One mailbox check normally takes a second or two; a check that takes longer has stalled and is dropped. */
+/** A check taking longer than this is treated as stalled. */
 const CHECK_LIMIT_MS = 30_000;
 
 /** Runs one mailbox check, or fails it after CHECK_LIMIT_MS so a stalled connection cannot hang the test. */
@@ -148,10 +145,7 @@ async function withinCheckLimit<T>(mailbox: MailboxReader, check: Promise<T>): P
   }
 }
 
-/**
- * Checks the mailbox every POLL_MS until `check` returns a value or `timeoutMs` passes. A failed or stalled check
- * drops the connection and the next check opens a new one; a wrong app password is reported straight away.
- */
+/** Checks the mailbox every POLL_MS until a match or timeout; reconnects after a failed check. */
 async function pollMailbox<T>(timeoutMs: number, timeoutMessage: string, check: (mailbox: MailboxReader) => Promise<T | undefined>): Promise<T> {
   const mailbox = new MailboxReader();
   const end = Date.now() + timeoutMs;
@@ -189,7 +183,7 @@ export async function findMessages(alias: string, after: Date): Promise<MailMess
   return readOnce((mailbox) => mailbox.find(alias, after, () => true));
 }
 
-/** Emails normally arrive within 30 seconds; two minutes leaves room for a slow DEV mail queue. */
+/** Max wait for an email. */
 export async function waitForMessage(alias: string, subject: string, after: Date, timeoutMs = 120_000): Promise<MailMessage> {
   const wanted = (s: string) => s.toLowerCase().includes(subject.toLowerCase());
   return pollMailbox(timeoutMs, `No email "${subject}" reached ${alias} within ${timeoutMs / 1000}s.`, async (mailbox) => (await mailbox.find(alias, after, wanted, 1))[0]);
@@ -199,9 +193,8 @@ export async function waitForMessage(alias: string, subject: string, after: Date
 const isCodeEmail = (subject: string) => /\bcode\b/i.test(subject);
 
 /**
- * Codes already sent to `alias` (newest first). Read them before asking the portal for a new code, and pass them to
- * waitForOneTimeCode: a scenario that ran just before (for example the wrong-code check) may have sent a code that the
- * new request replaces, and that older email still falls inside the clock-skew window.
+ * Codes already sent to `alias`, newest first.
+ * Read before requesting a new code and pass to waitForOneTimeCode so old codes are skipped.
  */
 export async function existingCodes(alias: string, after: Date): Promise<string[]> {
   return readOnce(async (mailbox) => (await mailbox.find(alias, after, isCodeEmail)).flatMap((m) => m.codes));

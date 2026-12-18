@@ -173,11 +173,9 @@ Given('the agent created earlier in this run', async ({ $testInfo }) => {
   requireFromRun($testInfo, 'agentEmail', 'Adding the agent');
 });
 
-// The second agent differs from the first only in the value under test. Each attempt gets its own email (and NPN or
-// suffix), so a retry tests the same thing again instead of being refused for the email the first attempt used.
+// Each attempt gets its own email, NPN and suffix so a retry isn't refused as a duplicate
 const attempt = (retry: number) => (retry ? `r${retry}` : '');
-// NPN prefixes in use: 92 this agent, 94 the end-to-end agent, 95 the downline agency. Each attempt of the
-// duplicate-suffix check gets its own, so it never clashes with them or with an earlier attempt.
+// NPN prefixes: 92 this agent, 94 e2e agent, 95 downline agency
 const OTHER_NPN_PREFIX = ['93', '96', '97'];
 
 When('the Portal Admin enters valid details for another agent with the same website suffix and saves', async ({ $testInfo }) => {
