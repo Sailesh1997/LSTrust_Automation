@@ -78,9 +78,7 @@ When('the agent invites the downline agency from the test data', async ({ page, 
   await p.fillInvitation(a);
   await expect(p.sendInvitationButton, 'Send Invitation is enabled once the form is valid').toBeEnabled();
   const invitedAt = new Date();
-  // Wait for the request that sends the invitation to be answered, so the next step does not leave the page while it
-  // is still in flight (leaving cancels it). Only that request carries both the agency NPN and the principal's email;
-  // a lookup made while the NPN was typed carries the NPN alone.
+  // Wait for the invite request to finish before leaving the page
   const npn = String(a.agencyNpn);
   const emailUser = a.principal.email.split('@')[0];
   const sent = page.waitForResponse(
@@ -109,7 +107,7 @@ Then('the agency is listed in Invited Agencies with its principal agent and stat
   await expect(row).toContainText(`NPN ${a.agencyNpn}`);
   await expect(row).toContainText(`${a.principal.firstName} ${a.principal.lastName}`);
   await expect(row).toContainText(a.principal.email);
-  // The day the invitation was sent, not today: a run can pass midnight between sending and checking.
+  // Use the send date, the run can pass midnight
   await expect(row).toContainText(listDate(new Date(readRunState().agencyInvitedAt)));
   await expect(row).toContainText(status);
   await evidence(page, $testInfo, 'invited agencies');
@@ -118,7 +116,7 @@ Then('the agency is listed in Invited Agencies with its principal agent and stat
 Then('the principal agent of the invited agency receives the onboarding invitation', async ({ $testInfo }) => {
   const s = readRunState();
   requireFromRun($testInfo, 'agencyInvitedAt', 'Inviting the downline agency');
-  // The subject is not fixed in the test data: any email to the principal after the invitation, with a portal link, counts.
+  // Any email to the principal with a portal link counts
   const mail = await waitForMessage(s.invitedPrincipalEmail, '', new Date(s.agencyInvitedAt));
   expect(mail.links.some((l) => new URL(l).host === new URL(process.env.LSTRUST_BASE_URL!).host), 'Invitation email links to the portal').toBeTruthy();
 });

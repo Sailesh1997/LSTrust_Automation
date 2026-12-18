@@ -1,8 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 import { cucumberReporter, defineBddConfig } from 'playwright-bdd'
 
-// LS Trust Portal suite: business-language steps only (the generic web steps of src/main/websteps are not used, and
-// their start-up is done by the LS Trust Before hook in common.steps.ts). Scenarios tagged @todo are not generated.
+// LS Trust suite. Scenarios tagged @todo are not generated.
 const testDir = defineBddConfig({
   features: 'src/test/features/lstrust/**/*.feature',
   steps: ['src/test/steps/lstrust/**/*.ts'],
@@ -24,8 +23,7 @@ dotenv.config({ path: path.resolve(__dirname, `src/test/resources/env/${envFile}
 // Optional, git-ignored overrides for local secrets (e.g. dev.local.env). CI passes these as environment variables.
 dotenv.config({ path: path.resolve(__dirname, `src/test/resources/env/${envFile}.local.env`), override: true, quiet: true });
 
-// One name per run (YYMMDD-HHmmss), used to make LS Trust test data (names, emails, NPNs) unique. It includes the year
-// and the seconds, so it never repeats. Set LSTRUST_RUN_ID yourself to continue an earlier run.
+// Unique name per run (YYMMDD-HHmmss). Set LSTRUST_RUN_ID to continue an earlier run.
 if (!process.env.LSTRUST_RUN_ID) {
   const d = new Date();
   const p = (n: number) => String(n).padStart(2, '0');
@@ -41,7 +39,7 @@ export default defineConfig({
     timeout: 10000, // assertion timeout
   },
   testDir,
-  // Stops the run with a clear message when a credential is missing (local env file or GitHub secret).
+  // Stops the run if a credential is missing
   globalSetup: require.resolve('./src/test/support/lstrust/check-credentials.ts'),
   /* Run tests in files in parallel */
   fullyParallel: true,
@@ -52,17 +50,15 @@ export default defineConfig({
   /* Opt out of parallel tests on CI. */
   workers: process.env.CI ? 1 : undefined,
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
-  // `--list` (used to count tests and by the CI check job) gets console output only: otherwise every reporter
-  // would replace the last real run's reports with an empty run.
+  // --list writes no reports, so the last run's reports are kept
   reporter: process.argv.includes('--list') ? [['list']] : [
     ['list'],
-    // On GitHub Actions: each failure is also shown as an error annotation at the top of the run's Summary page.
+    // GitHub: failures also shown as annotations
     ...(process.env.GITHUB_ACTIONS ? [['github'] as ['github']] : []),
     ['html', { open: 'never' }],
     ['junit', { outputFile: 'reports/junit/results.xml' }],
     ['./src/test/support/lstrust/execution-summary-reporter.ts', { outputFile: 'reports/execution-summary.md' }],
-    // Business-readable report: Feature > Scenario > Given/When/Then steps, with search by text or tag and the
-    // evidence screenshots. Screenshots are kept as files next to the report; traces stay in the Playwright report.
+    // Business-readable BDD report
     cucumberReporter('html', {
       outputFile: 'reports/cucumber-report/index.html',
       externalAttachments: true,
@@ -92,7 +88,7 @@ export default defineConfig({
         testIdAttribute: 'data-cy',
         actionTimeout: 30000,
         navigationTimeout: 60000,
-        // Keep the trace only for failed tests and record no video: passing tests carry their own evidence screenshots.
+        // Trace only for failed tests, no video
         trace: { mode: 'retain-on-failure', snapshots: false, screenshots: true, sources: true },
         video: 'off',
       },

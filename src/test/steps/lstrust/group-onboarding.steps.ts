@@ -400,7 +400,7 @@ Then('the end date shows the message {string}', async ({ page, $testInfo }, mess
 
 Then('the open enrollment dates are refused and Enrollment Dates stays open', async ({ page, $testInfo }) => {
   const dateMessage = page.getByTestId(/^errorAt_(startDateValue|endDateValue)$/).first();
-  // Wait for the answer to Next: a date message, or (if the dates were wrongly accepted) the next set-up step.
+  // Wait for a date message or the next step
   await Promise.race([
     dateMessage.waitFor({ timeout: 20000 }),
     page.waitForURL((url) => !/\/enrollment-dates\//.test(url.pathname), { timeout: 20000 }),
@@ -546,7 +546,7 @@ When('the Group Admin uploads an Excel file that is not a census', async () => {
 });
 
 Then('the upload shows {string} and asks for the template columns', async ({ page, $testInfo }, message: string) => {
-  // The page writes the apostrophe as a typographic one (couldn’t), so any character is accepted there.
+  // Page uses a curly apostrophe (couldn’t)
   await expect(page.getByText(new RegExp(message.replace(/'/g, '.'))).first()).toBeVisible();
   await expect(page.getByText(/missing expected columns/)).toBeVisible();
   await evidence(page, $testInfo, 'file that is not a census');
@@ -593,7 +593,7 @@ function memberWithProblem(column: string, value: string): CensusMember {
   const key = CENSUS_COLUMN[column];
   if (!key) throw new Error(`Unknown census column "${column}"`);
   const base: CensusMember = { ...scenario.data.memberWithoutEmail, email: resolveString('{MAILBOX:memberbad-{RUN}}') };
-  // The value may hold a placeholder such as {YEAR+3}, so a date "in the future" stays in the future.
+  // Value may hold a placeholder like {YEAR+3}
   return { ...base, [key]: resolveString(value) };
 }
 
@@ -661,8 +661,7 @@ When('the Group Admin uploads a census with the test members', async () => {
 });
 
 When('the Group Admin completes the set-up and confirms the invitations', async ({ $testInfo }) => {
-  // These scenarios expect the portal to refuse because of the census. With Company Details or the enrollment dates
-  // missing it would refuse for that reason instead, and the scenario would pass without proving anything.
+  // Earlier steps must be done, so the census is the only reason for the error
   requireFromRun($testInfo, 'companyDetailsSaved', 'Completing Company Details');
   requireFromRun($testInfo, 'enrollmentDatesSaved', 'Saving the open enrollment dates');
   const p = census();
@@ -713,7 +712,7 @@ Then('Member Census warns that a new upload replaces the current census', async 
 });
 
 When('the Group Admin clicks Complete Setup', async ({ $testInfo }) => {
-  // The portal refuses Complete Setup until every set-up step is done: report a missing step as Blocked, not Failed.
+  // Complete Setup needs every step done; a missing step is Blocked, not Failed
   requireFromRun($testInfo, 'companyDetailsSaved', 'Completing Company Details');
   requireFromRun($testInfo, 'enrollmentDatesSaved', 'Saving the open enrollment dates');
   requireFromRun($testInfo, 'censusUploaded', 'Uploading a valid census');

@@ -252,7 +252,7 @@ Then('the selection shows {string}', async ({ page, $testInfo }, text: string) =
 Then('Molli Health prices every employee', async ({ page, $testInfo }) => {
   requireFromRun($testInfo, 'proposalBundlesPicked', 'Picking the bundles');
   const r = rates();
-  // Molli Health prices one member after another, so a bigger census takes a few minutes.
+  // Molli Health prices one member at a time, so this can take a few minutes
   $testInfo.setTimeout($testInfo.timeout + 240_000);
   await expect(r.ratesRetrieved, 'Rates retrieved from Molli Health').toBeVisible({ timeout: 240_000 });
   await expect(r.membersPriced).toHaveText(`${scenario.data.employees.length} members priced by Molli Health`);
@@ -339,7 +339,7 @@ Then('the PDF and PowerPoint files are named after the prospect and the effectiv
 
 Then('the email goes to the prospect contact with the agent in copy and both files attached', async () => {
   const r = reviewAndSend();
-  // Each address chip starts with a round initial, so its text is checked to contain the address.
+  // Each address chip starts with an initial
   await expect(r.toChips).toHaveCount(1);
   await expect(r.toChips).toContainText(scenario.data.prospect.contact.email);
   await expect(r.ccChips).toHaveCount(1);
@@ -379,7 +379,7 @@ Then('the prospect contact receives the proposal email with the PDF and PowerPoi
   const mail = await waitForMessage(scenario.data.prospect.contact.email, proposalSubject(), sentAt);
   expect(mail.subject).toBe(proposalSubject());
   expect(mail.text, 'Email greets the prospect contact').toContain(`Hi ${scenario.data.prospect.contact.firstName},`);
-  // The emailed files are named proposal-<date and time>, not like the files listed on Review & Send.
+  // Emailed files are named proposal-<date time>
   expect(mail.attachments.filter((a) => a.endsWith('.pdf')), `One PDF attached: ${mail.attachments}`).toHaveLength(1);
   expect(mail.attachments.filter((a) => a.endsWith('.pptx')), `One PowerPoint attached: ${mail.attachments}`).toHaveLength(1);
   await $testInfo.attach('proposal email', { body: `${mail.subject}\nAttachments: ${mail.attachments.join(', ')}\n\n${mail.text}`, contentType: 'text/plain' });

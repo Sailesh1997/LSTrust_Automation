@@ -17,10 +17,7 @@ const enroll = () => pageObject<EnrollShell>('Enroll Shell');
 /** "9125552450" as the portal shows it: "(912) 555-2450". */
 const phone = (digits: string) => digits.replace(/^(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3');
 
-/**
- * The sanity checks sign in as the users created earlier in this run by other features. This switches to that
- * feature's run state and test data, and adds the sanity data on top.
- */
+/** Switches to the run state and test data of the feature that created the users. */
 function useUsersOf(feature: string): void {
   scenario.data = { ...loadDataSet(feature), ...readDataSet('sanity') };
 }
@@ -196,7 +193,7 @@ Then('the enrollment shows the consumer signed in with their name and email', as
 });
 
 Then('the enrollment picks up after the details already saved, with the answers kept', async () => {
-  // The details step is step 4 of 7; the consumer saved it in the end-to-end chain, so the enrollment resumes later.
+  // Details were saved in the e2e chain, so enrollment resumes at a later step
   await expect(enroll().progress).toBeVisible();
   await expect(enroll().progress).toHaveAccessibleName(/^Step [5-7] of 7:/);
   await expect(enroll().answersSaved).toBeVisible();

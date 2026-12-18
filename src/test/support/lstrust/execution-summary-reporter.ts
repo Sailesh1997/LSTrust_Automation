@@ -7,7 +7,7 @@ const USER_TAGS = ['@portalAdmin', '@principalAgent', '@groupAdmin', '@employee'
 
 /** Known bug = a scenario tagged @fail that failed as expected; it does not fail the run. */
 type Status = 'Passed' | 'Failed' | 'Known bug' | 'Blocked';
-type Row = { feature: string; scenario: string; users: string; status: Status; reason: string; seconds: number; evidence: string[]; tags: string[] };
+type Row = { feature: string; scenario: string; users: string; status: Status; reason: string; seconds: number; evidence: string[] };
 /** One failed attempt of a test: the Given/When/Then step that failed and the full error. */
 type Attempt = { attempt: number; step: string; error: string };
 
@@ -83,23 +83,18 @@ export default class ExecutionSummaryReporter implements Reporter {
       reason,
       seconds: Math.round(result.duration / 1000),
       evidence: result.attachments.filter((a) => a.contentType === 'image/png' && a.path).map((a) => path.relative(process.cwd(), a.path!)),
-      tags: test.tags.filter((tag) => tag.startsWith('@tc-')),
     });
   }
 
-  /**
-   * For every Failed test: the step that failed and the full error of each attempt, folded so the page stays short.
-   * GitHub shows this on the run's Summary page, so a developer can see what failed and why without a download.
-   */
+  /** Failed step and error of each failed test, shown on the GitHub run summary. */
   private failureDetails(): string[] {
     const failed = [...this.rows.entries()].filter(([, r]) => r.status === 'Failed');
     if (!failed.length) return [];
     const out = ['## Failure details', ''];
     for (const [id, r] of failed) {
       const attempts = this.attempts.get(id) ?? [];
-      const tc = r.tags.length ? ` (${r.tags.join(' ')})` : '';
       const as = r.users ? ` as ${r.users}` : '';
-      out.push(`<details><summary><b>${escapeHtml(r.feature)} - ${escapeHtml(r.scenario)}</b>${escapeHtml(as + tc)}</summary>`, '');
+      out.push(`<details><summary><b>${escapeHtml(r.feature)} - ${escapeHtml(r.scenario)}</b>${escapeHtml(as)}</summary>`, '');
       if (!attempts.length) out.push(r.reason, '');
       for (const a of attempts) {
         const of = attempts.length > 1 ? ` (attempt ${a.attempt} of ${attempts.length})` : '';

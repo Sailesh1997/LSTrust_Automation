@@ -21,8 +21,7 @@ When(/^the (Group Admin|agent) opens the invitation link and requests a verifica
   const cfg = INVITATION[role];
   const email = requireFromRun($testInfo, cfg.emailKey, `The ${role} invitation`);
   const sentAt = new Date(requireFromRun($testInfo, cfg.sentKey, `The ${role} invitation`));
-  // An invitation link works once. If an earlier attempt of this test already set the password, a retry cannot repeat
-  // the activation: say so at once instead of waiting for a Verify Email page that no longer opens.
+  // Invite link works once, so a retry can't activate again
   if (readRunState()[cfg.activatedKey]) {
     throw new Error(`The ${role} account was already activated by an earlier attempt of this test, so the invitation link cannot be used again. The real cause is the error of the first attempt.`);
   }
@@ -40,7 +39,7 @@ When(/^the (Group Admin|agent) opens the invitation link and requests a verifica
   activation.role = role;
   activation.email = email;
   activation.codeRequestedAt = new Date();
-  // Codes sent before this request (e.g. by the wrong-code scenario) are no longer valid once a new one is sent.
+  // Older codes are invalid once a new one is sent
   activation.oldCodes = await existingCodes(email, activation.codeRequestedAt);
   await act.sendCodeButton.click();
   await expect(page).toHaveURL(/\/verification-code/, { timeout: 60000 });

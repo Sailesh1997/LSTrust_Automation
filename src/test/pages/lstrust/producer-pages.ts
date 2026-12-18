@@ -53,10 +53,7 @@ export class ProducersPage extends BasePage {
     return this.page.getByRole('row').filter({ hasText: lastFirst }).filter({ hasText: npn });
   }
 
-  /**
-   * Filters All Agents by last name and NPN. Earlier runs leave agents with the same name, so the NPN
-   * (unique per run) keeps this run's agent on the first page of results.
-   */
+  /** Filters All Agents by last name and NPN (NPN is unique per run). */
   async searchAgent(lastName: string, npn: string): Promise<void> {
     await this.page.getByText(/Displaying\s.*\sresults/).first().waitFor({ timeout: 60000 });
     if (!(await this.agentNameFilter.isVisible().catch(() => false))) await this.filtersButton.click();
@@ -315,10 +312,7 @@ export class AgentTermsPage extends AgentStep {
     return names;
   }
 
-  /**
-   * Scrolls every scrollable area of the open document to the bottom, again and again, until it has stayed at the
-   * bottom for three checks in a row (so content that loads while scrolling is read too). Gives up after 10 seconds.
-   */
+  /** Scrolls every scrollable area to the bottom until content stops loading (max 10s). */
   private async scrollDocumentToEnd(): Promise<void> {
     const hasScrollableArea = () =>
       this.documentsDialog.evaluate((d) => Array.from(d.querySelectorAll('*')).some((e) => e.scrollHeight > e.clientHeight + 20));
