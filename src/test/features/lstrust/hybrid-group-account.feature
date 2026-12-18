@@ -11,15 +11,15 @@ Feature: Hybrid Group Account - what the Group Admin sees after set-up
     Given the Hybrid set-up of this run is complete
     And the Group Admin of the group created earlier in this run is signed in
     When the Group Admin opens My Account
-    Then the account header shows the group, status "Onboarded", its group ID, effective date, agent and plan year
+    Then the account header shows the group, status "Enrolling", its group ID, effective date, agent and plan year
 
   @groupAdmin
-  Scenario: The enrollment journey shows the census done and the dates still to come
+  Scenario: The enrollment journey shows the census and the open enrollment start done and the dates still to come
     Given the Hybrid set-up of this run is complete
     And the Group Admin of the group created earlier in this run is signed in
     When the Group Admin opens My Account
-    Then the enrollment journey shows "1 of 4 milestones complete" at "25%"
-    And the census upload is completed and open enrollment and the plan effective date are upcoming, on the dates entered during set-up
+    Then the enrollment journey shows "2 of 4 milestones complete" at "50%"
+    And the census upload and the open enrollment start are completed and the rest is upcoming, on the dates entered during set-up
 
   @groupAdmin
   Scenario: Account Details show the company, the Group Administrator and the Broker of Record

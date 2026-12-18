@@ -65,6 +65,7 @@ If a value is missing, the run stops before any test starts and lists what is mi
 | Command | What it does |
 |---|---|
 | `npm run report:bdd` | Opens the **business-readable report** (`reports/cucumber-report/`): Feature → Scenario → Given/When/Then steps, each marked passed or failed, with the evidence screenshots. Use the search box to find scenarios by text or tag (e.g. `@smoke`, `@groupOnboarding`, `Group Admin`). |
+| `npm run report:chart` | Builds the **chart report** (`reports/cucumber-chart/index.html`) from the last run: pie charts of features, scenarios and steps passed, failed and skipped, then each feature with its steps. On GitHub it is the **chart-report-<run number>** artifact. |
 | `npm run report` | Opens the technical HTML report (`playwright-report/`) with screenshots and, for failed tests, the trace. |
 | `npx playwright show-trace test-results/<folder>/trace.zip` | Opens the step-by-step trace for one test. |
 | `reports/execution-summary.md` | Short table from the last run: Passed, Failed, Known bug (`@fail` that failed as expected) and Blocked. In VS Code, open it and press `Ctrl+Shift+V` to see it as a table. |

@@ -121,6 +121,18 @@ jobs:
             cat reports/execution-summary.md >> "$GITHUB_STEP_SUMMARY"
           fi
 
+      - name: Build chart report
+        if: always()
+        run: npm run report:chart
+
+      - name: Upload chart report
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: chart-report-${{ github.run_number }}
+          path: reports/cucumber-chart/
+          retention-days: 14
+
       - name: Upload HTML report
         if: always()
         uses: actions/upload-artifact@v5

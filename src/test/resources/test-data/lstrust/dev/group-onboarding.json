@@ -1,7 +1,7 @@
 {
   "agent": "Fernandez, Dolan",
   "effectiveDate": "{FIRST_OF_MONTH+2}",
-  "groupName": "Harborview Family Dental",
+  "groupName": "Harborview Family Dental {RUN}",
   "eligibleMemberCount": "3",
   "address1": "410 Abercorn St",
   "city": "Savannah",
@@ -15,6 +15,17 @@
     "email": "{MAILBOX:gadmin{RUN}}",
     "phone": "9125552390"
   },
+  "secondGroup": {
+    "groupName": "Tybee Physical Therapy {RUN}",
+    "groupAdmin": {
+      "firstName": "Nina",
+      "lastName": "Porter",
+      "title": "Practice Manager",
+      "email": "{MAILBOX:gadmin2-{RUN}}",
+      "phone": "9125552391"
+    },
+    "tin": "7{RUN_DIGITS}"
+  },
   "existingUserEmail": "{PORTAL_ADMIN_EMAIL}",
   "taxIdOfAnotherGroup": "503033837",
   "companyDetails": {
@@ -22,7 +33,7 @@
     "tin": "5{RUN_DIGITS}"
   },
   "openEnrollment": {
-    "startDate": "{DATE+10}",
+    "startDate": "{DATE+0}",
     "endDate": "{MID_OF_MONTH+1}"
   },
   "members": [

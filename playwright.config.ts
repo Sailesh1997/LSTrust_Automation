@@ -64,6 +64,11 @@ export default defineConfig({
       externalAttachments: true,
       skipAttachments: ['application/zip', 'video/webm'],
     }),
+    // Input for the chart report (npm run report:chart)
+    cucumberReporter('json', {
+      outputFile: 'reports/cucumber-json/report.json',
+      skipAttachments: ['application/zip', 'video/webm'],
+    }),
   ],
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {

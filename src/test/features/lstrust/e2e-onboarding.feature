@@ -140,6 +140,31 @@ Feature: End-to-end onboarding - Producer, Agency, Group and Consumer
     Then the set-up completion page is displayed
     And the Portal Admin sees the group is no longer "In Progress" or "Pending"
 
+  @groupAdmin @principalAgent
+  Scenario: The Group Admin and the agent are told that the group set-up is complete
+    Given the Hybrid group created earlier in this run
+    Then the Group Admin receives the email "Your Group Setup Is Complete"
+    And the agent of the group receives the email "Your Group Setup Is Complete"
+
+  @employee
+  Scenario: Every member receives the enrollment invitation with the agent's branded link
+    Given the Hybrid group created earlier in this run
+    Then every test member receives the email "L&S Trust - It's Time to Enroll!"
+    And the enrollment link in the members' invitation uses the agent's website suffix
+    When a member opens the enrollment link from the invitation
+    Then the member sign-up asks for the email address and offers Send Code and Sign In
+
+  @principalAgent
+  Scenario: The agent creates a Hybrid group and sees it in their groups
+    Given the agent of this run is signed in
+    When the agent opens Add New Employer Group
+    And the agent enters valid details for a Hybrid group of their own
+    Then the agency of the agent is filled in
+    When the agent sends the group to the Group Admin
+    Then the group success page confirms the agent's group and the invitation to the Group Admin
+    And the agent sees the group in their groups with status "Pending"
+    And the Group Admin of the agent's group receives the email "It's Time: Set Up Your Group Account Now"
+
   # ==================== 4. Consumer ====================
 
   @employee
@@ -178,11 +203,22 @@ Feature: End-to-end onboarding - Producer, Agency, Group and Consumer
     Given the Portal Admin is signed in
     Then the Portal Admin finds the consumer in Individual Enrollments with the agent of this run and status "In Progress"
 
-  @portalAdmin @employee @todo
+  @smoke @employee @portalAdmin
   Scenario: The consumer reviews, signs and pays, and the enrollment becomes Enrolled
     Given the consumer of this run has saved their details
-    When the consumer reviews the application
-    And the consumer reads and signs the application
-    And the consumer pays with the test card
-    Then the confirmation shows the signed application and the coverage start date
-    And the Portal Admin sees the consumer as "Enrolled"
+    When the consumer signs in on the agent's website and opens the review
+    Then the review lists the plan, the consumer as covered, their details and the coverage start date
+    When the consumer confirms the review
+    Then the 3 agreements are offered with "Read and accept" and the signature asks for the consumer's full name
+    When the consumer reads and accepts every agreement and types their full name
+    And the consumer signs and continues to payment
+    Then the payment shows the amount due today and Pay stays disabled until a card is saved
+    When the consumer saves the test card
+    And the consumer pays the amount due
+    Then the payment is confirmed for the card ending 4242
+    When the consumer finishes the enrollment
+    Then the confirmation shows the application signed, the payment made and the coverage start date
+    And the ID card shows the consumer, a member ID and the coverage start date
+    When the consumer signs out of the enrollment
+    And the Portal Admin is signed in
+    And the Portal Admin finds the consumer in Individual Enrollments with the agent of this run and status "Enrolled"

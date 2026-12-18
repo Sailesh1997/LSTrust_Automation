@@ -9,15 +9,16 @@ import { explainFailedWait } from '../../support/lstrust/dev-network';
 
 const { When, Then } = createBdd();
 
-type Role = 'Group Admin' | 'agent';
+type Role = 'Group Admin' | 'agent' | 'second agent';
 const INVITATION: Record<Role, { emailKey: string; sentKey: string; subject: string; link: RegExp; activatedKey: string }> = {
   'Group Admin': { emailKey: 'gaEmail', sentKey: 'groupCreatedAt', subject: "It's Time: Set Up Your Group Account Now", link: /\/account-invitation\?/, activatedKey: 'gaActivated' },
   agent: { emailKey: 'agentEmail', sentKey: 'agentCreatedAt', subject: "It's Time To Onboard: Start Now", link: /\/onboarding-invitation\?/, activatedKey: 'agentActivated' },
+  'second agent': { emailKey: 'secondAgentEmail', sentKey: 'secondAgentInvitedAt', subject: "It's Time To Onboard: Start Now", link: /\/onboarding-invitation\?/, activatedKey: 'secondAgentActivated' },
 };
 
 const activation: { role?: Role; email?: string; codeRequestedAt?: Date; oldCodes?: string[] } = {};
 
-When(/^the (Group Admin|agent) opens the invitation link and requests a verification code$/, async ({ page, $testInfo }, role: Role) => {
+When(/^the (Group Admin|agent|second agent) opens the invitation link and requests a verification code$/, async ({ page, $testInfo }, role: Role) => {
   const cfg = INVITATION[role];
   const email = requireFromRun($testInfo, cfg.emailKey, `The ${role} invitation`);
   const sentAt = new Date(requireFromRun($testInfo, cfg.sentKey, `The ${role} invitation`));
@@ -72,7 +73,7 @@ Then('the code is rejected with a clear message and the verification code page s
   await expect(act.codeUserFriendlyError.first(), 'A user-facing message such as "Invalid verification code"').toBeVisible();
 });
 
-When(/^the (?:Group Admin|agent) enters the verification code from the email$/, async ({ page }) => {
+When(/^the (?:Group Admin|agent|second agent) enters the verification code from the email$/, async ({ page }) => {
   const act = pageObject<AccountActivationPage>('Account Activation Page');
   const code = await waitForOneTimeCode(activation.email!, activation.codeRequestedAt!, activation.oldCodes);
   await act.enterCode(code);
@@ -139,12 +140,12 @@ When(/^the (?:Group Admin|agent) submits the password$/, async ({ page }) => {
   saveRunState({ [INVITATION[activation.role!].activatedKey]: true }, { userStatusChanged: true });
 });
 
-When('the agent sets the new account password', async ({ page }) => {
+When(/^the (?:agent|second agent) sets the new account password$/, async ({ page }) => {
   const act = pageObject<AccountActivationPage>('Account Activation Page');
   const pw = newAccountPassword();
   await act.enterPasswords(pw, pw);
   await expect(act.passwordSubmitButton).toBeEnabled();
   await act.passwordSubmitButton.click();
   await expect(act.passwordHeading).toBeHidden({ timeout: 90000 });
-  saveRunState({ agentActivated: true }, { userStatusChanged: true });
+  saveRunState({ [INVITATION[activation.role ?? 'agent'].activatedKey]: true }, { userStatusChanged: true });
 });

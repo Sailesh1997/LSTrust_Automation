@@ -175,7 +175,7 @@ Given('the agent created earlier in this run', async ({ $testInfo }) => {
 
 // Each attempt gets its own email, NPN and suffix so a retry isn't refused as a duplicate
 const attempt = (retry: number) => (retry ? `r${retry}` : '');
-// NPN prefixes: 92 this agent, 94 e2e agent, 95 downline agency
+// NPN prefixes: 91 second agent, 92 this agent, 94 e2e agent, 95 downline agency
 const OTHER_NPN_PREFIX = ['93', '96', '97'];
 
 When('the Portal Admin enters valid details for another agent with the same website suffix and saves', async ({ $testInfo }) => {
@@ -224,6 +224,22 @@ When('the agent opens onboarding step {string}', async ({ page }, step: string) 
 Then('the onboarding opens on step {string}', async ({ page, $testInfo }, step: string) => {
   await expect(page).toHaveURL(new RegExp(`/agentflow/${STEP_PATH[step]}${readRunState().agentUid}`), { timeout: 60000 });
   await evidence(page, $testInfo, `agent step ${step}`);
+});
+
+When('the agent enters the alternate phone from the test data', async () => {
+  const input = agentInfo().alternatePhoneInput;
+  await input.click();
+  await input.press('ControlOrMeta+a');
+  await input.press('Backspace');
+  await input.pressSequentially(scenario.data.agent.alternatePhone);
+});
+
+Then('the Portal Admin sees the alternate phone on the agent record', async ({ page, $testInfo }) => {
+  await signIn(page, portalAdmin());
+  const r = pageObject<AgentRecordPage>('Agent Record Page');
+  await r.open(requireFromRun($testInfo, 'agentRecord', 'Listing the new agent in All Agents'));
+  await expect(r.alternatePhone).toHaveText(scenario.data.agent.alternatePhone.replace(/^(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3'));
+  await evidence(page, $testInfo, 'alternate phone on agent record');
 });
 
 When('the agent clicks Next', async () => {
@@ -286,6 +302,50 @@ Then('the Add License dialog Save button stays disabled until the licence is com
   await l.leaveWarningYesButton.click();
   await expect(l.licenseDialog).toBeHidden();
   await expect(l.licenseRows).toHaveCount(0);
+});
+
+/** A licence from the test data with other dates (MM-DD-YYYY). */
+async function enterLicenceDates(effectiveDate: string, expirationDate: string): Promise<void> {
+  const l = license();
+  await l.fillLicenseDialog({ ...scenario.data.license, effectiveDate, expirationDate });
+  await l.licenseDialog.getByText('Add License', { exact: true }).click();
+}
+
+When('the agent enters a licence that expired last year', async () => {
+  const year = new Date().getFullYear() - 1;
+  await enterLicenceDates(`01-01-${year - 1}`, `01-01-${year}`);
+});
+
+When('the agent enters a licence that expires before its effective date', async () => {
+  const year = new Date().getFullYear() + 1;
+  await enterLicenceDates(`06-01-${year}`, `03-01-${year}`);
+});
+
+Then('the licence dialog shows {string} and Save stays disabled', async ({ page, $testInfo }, message: string) => {
+  const l = license();
+  await expect(l.licenseDialog.getByText(message, { exact: true })).toBeVisible();
+  await expect(l.dialogSaveButton).toBeDisabled();
+  await evidence(page, $testInfo, message);
+});
+
+When('the agent closes Add Licenses without saving', async () => {
+  const l = license();
+  await l.dialogCancelButton.click();
+  await l.leaveWarningYesButton.click();
+  await expect(l.licenseDialog).toBeHidden();
+});
+
+When('the agent uploads {string} as the E&O evidence', async ({}, fileName: string) => {
+  await license().eoDocumentsUpload.locator('input[type="file"]').setInputFiles(path.resolve('src/test/resources/test-files', fileName));
+});
+
+Then('the E&O upload shows {string}', async ({ page, $testInfo }, message: string) => {
+  await expect(license().eoDocumentsUpload.getByText(message, { exact: true })).toBeVisible();
+  await evidence(page, $testInfo, 'E&O upload refused');
+});
+
+Then('the E&O upload lists {string}', async ({}, hint: string) => {
+  await expect(license().page.getByText(hint, { exact: true }).last()).toBeVisible();
 });
 
 When('the agent adds the resident licence from the test data', async ({ page, $testInfo }) => {
@@ -363,7 +423,7 @@ Then('each of the {int} background questions shows {string}', async ({ page, $te
   await evidence(page, $testInfo, 'background required');
 });
 
-When('the agent answers {string} to every background question', async ({}, answer: string) => {
+When(/^the (?:agent|Portal Admin) answers "(Yes|No)" to every background question$/, async ({}, answer: string) => {
   const b = background();
   for (let q = 1; q <= 5; q++) {
     await (answer === 'No' ? b.noAnswer(q) : b.page.locator(`label[for="answer_${q}_yes"]`)).click();
@@ -425,7 +485,7 @@ When('the agent submits the onboarding', async () => {
   await terms().submitButton.click();
 });
 
-Then('the onboarding complete page congratulates the agent', async ({ page, $testInfo }) => {
+Then(/^the onboarding complete page congratulates the (agent|second agent)$/, async ({ page, $testInfo }, who: string) => {
   const c = pageObject<AgentOnboardingCompletePage>('Agent Onboarding Complete Page');
   await expect(page).toHaveURL(/\/agentflow\/congratulations\//, { timeout: 90000 });
   await expect(c.successTitle).toBeVisible();
@@ -433,7 +493,7 @@ Then('the onboarding complete page congratulates the agent', async ({ page, $tes
   await expect(c.confirmationEmailNote).toBeVisible();
   await expect(c.producerPortalButton.first()).toBeVisible();
   await evidence(page, $testInfo, 'onboarding complete');
-  saveRunState({ agentOnboarded: true }, { userStatusChanged: true });
+  saveRunState({ [who === 'agent' ? 'agentOnboarded' : 'secondAgentOnboarded']: true }, { userStatusChanged: true });
 });
 
 Then('the Portal Admin sees the agent in All Agents with status {string}', async ({ page, $testInfo }, status: string) => {
@@ -511,4 +571,223 @@ Then('only the last 4 digits of the routing and account numbers are shown', asyn
   await expect(r.routingNumber).toContainText(bank.routingNumber.slice(-4));
   await expect(r.accountNumber).not.toContainText(bank.accountNumber);
   await expect(r.accountNumber).toContainText(bank.accountNumber.slice(-4));
+});
+
+// ---------- Requests to Onboard ----------
+
+When('the Portal Admin opens the {string} list in Producers', async ({}, list: string) => {
+  await pageObject<ProducersPage>('Producers Page').openList(list);
+});
+
+Then(/^the list shows the columns (.+)$/, async ({ page }, columns: string) => {
+  const header = pageObject<ProducersPage>('Producers Page').agentsTable.locator('thead');
+  for (const name of columns.match(/"[^"]+"/g)!.map((c) => c.slice(1, -1))) await expect(header).toContainText(name);
+  await expect(page.locator('tbody tr').first(), 'The list has at least one request').toBeVisible();
+});
+
+Then('the actions of a request are {string}, {string} and {string}', async ({ page, $testInfo }, a: string, b: string, c: string) => {
+  await page.locator('[data-cy^="action_"]').first().click();
+  await expect(page.getByRole('menuitem')).toHaveText([a, b, c]);
+  await evidence(page, $testInfo, 'request actions');
+  await page.keyboard.press('Escape');
+});
+
+// ---------- Agency logo ----------
+
+Then('the agency logo lists {string}', async ({}, hint: string) => {
+  await expect(agency().agencyLogoUpload.locator('xpath=..').getByText(hint, { exact: true })).toBeVisible();
+});
+
+When('the agent uploads {string} as the agency logo', async ({}, fileName: string) => {
+  const upload = agency().agencyLogoUpload;
+  await upload.locator('input[type="file"]').setInputFiles(path.resolve('src/test/resources/test-files', fileName));
+});
+
+Then('the agency logo shows {string}', async ({ page, $testInfo }, message: string) => {
+  await expect(agency().agencyLogoUpload.getByText(message, { exact: true })).toBeVisible();
+  await evidence(page, $testInfo, 'agency logo refused');
+});
+
+// ---------- Agreements ----------
+
+When('the agent opens the agreement {string}', async ({}, name: string) => {
+  const terms = pageObject<AgentTermsPage>('Agent Terms and Conditions Page');
+  await terms.reviewAllDocumentsButton.click();
+  await terms.documentsDialog.getByRole('button', { name, exact: true }).click();
+});
+
+Then('the agreement shows the agency name and address and no placeholders', async ({ page, $testInfo }) => {
+  const dialog = pageObject<AgentTermsPage>('Agent Terms and Conditions Page').documentsDialog;
+  await evidence(page, $testInfo, 'agreement');
+  await expect(dialog).toContainText(scenario.data.agency.agencyName);
+  await expect(dialog).toContainText(scenario.data.agent.address1);
+  await expect(dialog, 'No template placeholders such as [AGENCY_NAME]').not.toContainText(/\[[A-Z_ ]+\]/);
+});
+
+// ---------- Brand colour ----------
+
+const hueOption = (name: string) => agentInfo().page.getByRole('listbox', { name: 'Hue options' }).getByRole('option', { name, exact: true });
+
+When('the Portal Admin opens the brand colour list', async () => {
+  await agentInfo().brandColorButton.click();
+});
+
+Then('the list offers every hue from 0 to 345 degrees in steps of 15', async ({ page, $testInfo }) => {
+  for (let hue = 0; hue <= 345; hue += 15) await expect(hueOption(`Hue ${hue} degrees`)).toHaveCount(1);
+  await evidence(page, $testInfo, 'brand colour list');
+});
+
+When('the Portal Admin picks {string} as the brand colour', async ({}, hue: string) => {
+  await hueOption(hue).click();
+});
+
+Then('{string} is the selected brand colour', async ({}, hue: string) => {
+  await agentInfo().brandColorButton.click();
+  await expect(hueOption(hue)).toHaveAttribute('aria-selected', 'true');
+});
+
+// Agent Set-Up: the Portal Admin fills Steps 1 to 4 for a second agent
+const second = () => scenario.data.secondAgent;
+
+async function seeSecondAgent(status: string, withAgency: boolean) {
+  const g = second();
+  await producers().open();
+  await producers().searchAgent(g.lastName, g.npn);
+  const row = producers().agentRow(`${g.lastName}, ${g.firstName}`, g.npn);
+  await expect(row, 'Second agent row').toHaveCount(1, { timeout: 30000 });
+  await expect(row).toContainText(new RegExp(status, 'i'));
+  if (withAgency) await expect(row).toContainText(g.agency.agencyName);
+}
+
+When('the Portal Admin enters the second agent from the test data and clicks Next', async ({ page, $testInfo }) => {
+  onlyOncePerRun($testInfo, 'secondAgentCreatedAt', 'Adding the second agent');
+  const a = agentInfo();
+  await a.fillNewAgent(second(), file('logo'));
+  await expect(a.agentLogoUpload).toContainText('Upload complete', { timeout: 60000 });
+  saveRunState({ secondAgentEmail: second().email, secondAgentCreatedAt: new Date().toISOString() });
+  await a.nextButton.click();
+  await expect(page).toHaveURL(/\/agentflow\/license\/[0-9a-f-]{36}$/, { timeout: 60000 });
+  saveRunState({ secondAgentUid: page.url().split('/').pop() });
+});
+
+Then('Agent Set-Up opens on step {string} for the second agent', async ({ page, $testInfo }, step: string) => {
+  await expect(page).toHaveURL(new RegExp(`/agentflow/${STEP_PATH[step]}${readRunState().secondAgentUid}$`), { timeout: 60000 });
+  await evidence(page, $testInfo, `second agent step ${step}`);
+});
+
+When('the Portal Admin adds the licence and E&O coverage of the second agent', async ({ page, $testInfo }) => {
+  const l = license();
+  await l.addLicensesButton.click();
+  await l.fillLicenseDialog(second().license);
+  await l.licenseDialog.getByText('License Number', { exact: true }).click();
+  await l.dialogSaveButton.click();
+  await expect(l.licenseDialog).toBeHidden();
+  await expect(l.licenseRows.filter({ hasText: second().license.number })).toHaveCount(1);
+  await l.fillEo(second().eo, file('evidenceOfCoverage'));
+  await expect(l.eoDocumentsUpload).toContainText('Upload complete', { timeout: 60000 });
+  await evidence(page, $testInfo, 'second agent licence and E&O');
+});
+
+When('the Portal Admin clicks Next', async () => {
+  await license().nextButton.click();
+});
+
+When('the Portal Admin completes Agency Information of the second agent', async ({ page, $testInfo }) => {
+  const a = agency();
+  await a.fillAgency(second().agency, file('logo'), file('w9'));
+  await expect(a.w9Upload).toContainText('Upload complete', { timeout: 60000 });
+  await expect(a.agencyLogoUpload).toContainText('Upload complete', { timeout: 60000 });
+  await expect(a.adminFirstNameInput).toHaveValue(second().firstName);
+  await evidence(page, $testInfo, 'second agency entered');
+});
+
+Then('Background offers {string} and {string}', async ({ page }, first: string, other: string) => {
+  await expect(page.getByRole('button', { name: first, exact: true })).toBeEnabled();
+  await expect(page.getByRole('button', { name: other, exact: true })).toBeEnabled();
+  await expect(background().nextButton).toHaveCount(0);
+});
+
+When('the Portal Admin clicks Save and Exit', async ({ page }) => {
+  await page.getByRole('button', { name: 'Save and Exit', exact: true }).click();
+  await expect(page).not.toHaveURL(/\/background\//, { timeout: 60000 });
+  saveRunState({ secondAgentStepsSaved: true });
+});
+
+Then('the second agent is listed in All Agents with status {string}', async ({ page, $testInfo }, status: string) => {
+  await seeSecondAgent(status, false);
+  await evidence(page, $testInfo, 'second agent listed');
+});
+
+Given('the second agent created earlier in this run', async ({ $testInfo }) => {
+  requireFromRun($testInfo, 'secondAgentUid', 'Adding the second agent');
+  requireFromRun($testInfo, 'secondAgentStepsSaved', 'Saving Steps 1 to 4 of the second agent');
+});
+
+When('the Portal Admin opens Agent Set-Up step {string} for the second agent', async ({ page }, step: string) => {
+  await page.goto(`/agentflow/${STEP_PATH[step]}${readRunState().secondAgentUid}`);
+  await expect(page.getByRole('button', { name: 'Save and Send Invitation to Onboard', exact: true })).toBeVisible({ timeout: 60000 });
+});
+
+Then('the background answers saved earlier are kept', async ({ page, $testInfo }) => {
+  for (let q = 1; q <= 5; q++) await expect(page.locator(`#answer_${q}_no`), `Question ${q} keeps "No"`).toBeChecked();
+  await evidence(page, $testInfo, 'second agent background kept');
+});
+
+When('the Portal Admin clicks Save and Send Invitation to Onboard', async ({ page, $testInfo }) => {
+  onlyOncePerRun($testInfo, 'secondAgentInvitedAt', 'Inviting the second agent');
+  saveRunState({ secondAgentInvitedAt: new Date().toISOString() });
+  await page.getByRole('button', { name: 'Save and Send Invitation to Onboard', exact: true }).click();
+  await expect(page).toHaveURL(/\/agentflow\/invite-onboard-success/, { timeout: 60000 });
+});
+
+Then('the second agent receives the email {string}', async ({}, subject: string) => {
+  const s = readRunState();
+  const mail = await waitForMessage(s.secondAgentEmail, subject, new Date(s.secondAgentInvitedAt));
+  expect(mail.links.some((l) => l.includes(`/${second().websiteSuffix}/onboarding-invitation?`)), 'Invitation link uses the website suffix of the second agent').toBeTruthy();
+});
+
+Given('the second agent invited earlier in this run', async ({ $testInfo }) => {
+  requireFromRun($testInfo, 'secondAgentInvitedAt', 'Inviting the second agent');
+});
+
+Then('the second agent finds the details entered by the Portal Admin in Steps 1 to 4', async ({ page, $testInfo }) => {
+  const g = second();
+  const uid = readRunState().secondAgentUid;
+  await pageObject<WelcomeModal>('Welcome Modal').closeWhenItAppears();
+  await expect(page).toHaveURL(new RegExp(`/agentflow/${uid}$`), { timeout: 60000 });
+  await expect(agentInfo().npnInput).toHaveValue(g.npn);
+  await expect(agentInfo().lastNameInput).toHaveValue(g.lastName);
+  await agentInfo().nextButton.click();
+  await expect(page).toHaveURL(new RegExp(`/agentflow/license/${uid}$`), { timeout: 60000 });
+  await expect(license().licenseRows.filter({ hasText: g.license.number })).toHaveCount(1);
+  await expect(license().eoPolicyNumberInput).toHaveValue(g.eo.policyNumber);
+  await license().nextButton.click();
+  await expect(page).toHaveURL(new RegExp(`/agentflow/agency-information/${uid}$`), { timeout: 60000 });
+  await expect(agency().agencyNameInput).toHaveValue(g.agency.agencyName);
+  await expect(page.getByRole('row', { name: 'w9-form' }), 'W9 uploaded by the Portal Admin').toBeVisible();
+  await agency().nextButton.click();
+  await expect(page).toHaveURL(new RegExp(`/agentflow/background/${uid}$`), { timeout: 60000 });
+  for (let q = 1; q <= 5; q++) await expect(page.locator(`#answer_${q}_no`), `Question ${q} keeps "No"`).toBeChecked();
+  await evidence(page, $testInfo, 'second agent background');
+  await background().nextButton.click();
+});
+
+Then('the onboarding opens on Terms & Conditions for the second agent', async ({ page, $testInfo }) => {
+  await expect(page).toHaveURL(new RegExp(`/agentflow/terms-conditions/${readRunState().secondAgentUid}$`), { timeout: 60000 });
+  await expect(terms().reviewAgreementsHeading).toBeVisible();
+  await expect(terms().submitButton).toBeDisabled();
+  await evidence(page, $testInfo, 'second agent on terms');
+});
+
+When('the second agent types the signature name from the test data', async () => {
+  const t = terms();
+  if (!(await t.signatureNameInput.isVisible())) await t.typeSignatureOption.click();
+  await t.enterAndLeave(t.signatureNameInput, second().signatureName);
+  await expect(t.submitButton).toBeEnabled();
+});
+
+Then('the Portal Admin sees the second agent in All Agents with status {string}', async ({ page, $testInfo }, status: string) => {
+  await signIn(page, portalAdmin());
+  await seeSecondAgent(status, true);
+  await evidence(page, $testInfo, 'second agent active');
 });

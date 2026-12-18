@@ -18,6 +18,7 @@
     "test:tag": "bddgen && playwright test --project=lstrust --workers=1 --grep",
     "report": "playwright show-report",
     "report:bdd": "playwright show-report reports/cucumber-report",
+    "report:chart": "node src/test/support/lstrust/chart-report.mjs",
     "test:regression": "bddgen && playwright test --project=lstrust --workers=1 --grep @regression"
   },
   "keywords": [],
@@ -31,6 +32,7 @@
     "@playwright/test": "^1.56.0",
     "@types/mailparser": "^3.4.6",
     "@types/node": "^24.8.0",
+    "multiple-cucumber-html-reporter": "^4.7.1",
     "playwright-bdd": "^8.4.1",
     "typescript": "^5.9.3"
   },

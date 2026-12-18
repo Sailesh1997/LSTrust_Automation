@@ -64,9 +64,16 @@ export class AddGroupPage extends BasePage {
     return map[field];
   }
 
-  async fillHybridGroup(d: Record<string, any>): Promise<void> {
+  /** agentId picks the agent by id, as several agents can share a name. */
+  async fillHybridGroup(d: Record<string, any>, agentId?: string): Promise<void> {
     await this.hybridCategory.check();
-    await this.chooseOption(this.agentSelect, sellingAgentName(d));
+    if (agentId) {
+      await this.agentSelect.click();
+      await this.page.keyboard.type(sellingAgentName(d), { delay: 20 });
+      await this.page.getByTestId(`dropdownValue_${agentId}`).click();
+    } else {
+      await this.chooseOption(this.agentSelect, sellingAgentName(d));
+    }
     await this.enterDate(this.effectiveDateInput, d.effectiveDate);
     await this.groupNameInput.fill(d.groupName);
     await this.eligibleMemberCountInput.fill(String(d.eligibleMemberCount));
@@ -81,6 +88,35 @@ export class AddGroupPage extends BasePage {
     await this.groupAdminEmailInput.fill(d.groupAdmin.email);
     await this.groupAdminPhoneInput.fill(d.groupAdmin.phone);
     await this.groupAdminPhoneInput.press('Tab');
+  }
+}
+
+/** Portal Admin: Groups lists (/groups/manage-accounts). */
+@webPage
+export class GroupListsPage extends BasePage {
+  readonly filtersButton = this.page.getByRole('button', { name: 'Filters', exact: true });
+  readonly accountNameFilter = this.page.locator('#accountName');
+  readonly table = this.page.getByTestId('tableCard');
+
+  name(): string {
+    return 'Group Lists Page';
+  }
+
+  async open(list: string): Promise<void> {
+    await this.page.goto('/groups/manage-accounts');
+    await this.page.getByText(/Displaying\s.*\sresults/).first().waitFor({ timeout: 60000 });
+    if (list === 'Group Accounts') return;
+    await this.chooseList('Group Accounts', list);
+  }
+
+  async searchAccount(accountName: string): Promise<void> {
+    if (!(await this.accountNameFilter.isVisible().catch(() => false))) await this.filtersButton.click();
+    await this.accountNameFilter.fill(accountName);
+    await this.accountNameFilter.press('Enter');
+  }
+
+  row(text: string) {
+    return this.table.locator('tbody tr').filter({ hasText: text });
   }
 }
 

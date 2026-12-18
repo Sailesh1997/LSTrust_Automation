@@ -155,6 +155,101 @@ export class EnrollDetailsPage extends BasePage {
   }
 }
 
+/** Member login on the agent's website: /<website suffix>/login. */
+@webPage
+export class MemberLoginPage extends BasePage {
+  readonly emailInput = this.page.locator('#username');
+  readonly passwordInput = this.page.locator('#password');
+  readonly signInButton = this.page.getByRole('button', { name: /sign in/i }).first();
+
+  name(): string {
+    return 'Member Login Page';
+  }
+
+  async signIn(suffix: string, email: string, password: string): Promise<void> {
+    await this.page.goto(`/${suffix}/login`);
+    await this.emailInput.fill(email);
+    await this.passwordInput.pressSequentially(password);
+    await this.signInButton.click();
+    await this.page.getByRole('button', { name: 'Sign out' }).waitFor({ timeout: 60000 });
+  }
+}
+
+/** Enrollment step 5: /<suffix>/enroll/review. */
+@webPage
+export class EnrollReviewPage extends BasePage {
+  readonly heading = this.page.getByRole('heading', { name: 'Please check everything once.', exact: true });
+  readonly plans = this.page.getByRole('main').getByRole('list').nth(0);
+  readonly coveredPeople = this.page.getByRole('main').getByRole('list').nth(1);
+  readonly coverageStart = this.page.getByText(/^Coverage starts /);
+  readonly yourDetails = this.page.getByRole('heading', { name: 'Your details', exact: true });
+  readonly changeButtons = this.page.getByRole('button', { name: 'Change', exact: true });
+  readonly continueButton = this.page.getByRole('button', { name: 'Everything is correct. Continue', exact: true });
+
+  name(): string {
+    return 'Enroll Review Page';
+  }
+
+  async open(suffix: string): Promise<void> {
+    await this.page.goto(`/${suffix}/enroll/review`);
+    await this.heading.waitFor({ timeout: 60000 });
+  }
+
+  detail(term: string): Locator {
+    return this.page.getByRole('term').filter({ hasText: new RegExp(`^${term}$`) }).locator('xpath=following-sibling::*[1]');
+  }
+}
+
+/** Enrollment step 6: /<suffix>/enroll/sign. */
+@webPage
+export class EnrollSignPage extends BasePage {
+  readonly heading = this.page.getByRole('heading', { name: 'Read and sign.', exact: true });
+  readonly agreementButtons = this.page.getByRole('button', { name: /^Read and accept / });
+  readonly dialog = this.page.getByRole('dialog');
+  readonly acceptButton = this.dialog.getByRole('button', { name: 'I accept', exact: true });
+  readonly signatureInput = this.page.getByRole('textbox', { name: /^Type your full name exactly like this/ });
+  readonly signButton = this.page.getByRole('button', { name: 'Sign and continue to payment', exact: true });
+
+  name(): string {
+    return 'Enroll Sign Page';
+  }
+}
+
+/** Enrollment step 7: /<suffix>/enroll/pay. Card fields are Stripe frames. */
+@webPage
+export class EnrollPayPage extends BasePage {
+  readonly heading = this.page.getByRole('heading', { name: /: payment\.$/ });
+  readonly cardNumberInput = this.page.frameLocator('iframe[title="Secure card number input frame"]').locator('input[name="cardnumber"]');
+  readonly cardExpiryInput = this.page.frameLocator('iframe[title="Secure expiration date input frame"]').locator('input[name="exp-date"]');
+  readonly cardCvcInput = this.page.frameLocator('iframe[title="Secure CVC input frame"]').locator('input[name="cvc"]');
+  readonly saveCardButton = this.page.getByRole('button', { name: 'Save card', exact: true });
+  readonly payButton = this.page.getByRole('button', { name: /^Pay \$[\d.]+ to L&S Trust$/ });
+  readonly dueToday = this.page.getByText('Due today', { exact: true }).locator('xpath=following-sibling::*[1]');
+  readonly successDialog = this.page.getByRole('dialog', { name: 'Payment successful' });
+  readonly finishButton = this.successDialog.getByRole('button', { name: 'Finish my enrollment', exact: true });
+
+  name(): string {
+    return 'Enroll Pay Page';
+  }
+}
+
+/** Shown once the enrollment is paid: /<suffix>/enroll/enrolled. */
+@webPage
+export class EnrollConfirmationPage extends BasePage {
+  readonly heading = this.page.getByRole('heading', { level: 1 });
+  readonly summary = this.heading.locator('xpath=following-sibling::p[1]');
+  readonly tracker = this.page.getByRole('heading', { name: 'Track your enrollment', exact: true }).locator('xpath=following-sibling::*[1]');
+  readonly idCard = this.page.getByRole('heading', { name: 'Your L&S Trust ID card', exact: true }).locator('xpath=../..');
+
+  name(): string {
+    return 'Enroll Confirmation Page';
+  }
+
+  trackerItem(title: string): Locator {
+    return this.tracker.getByRole('listitem').filter({ hasText: title });
+  }
+}
+
 /** Portal Admin: Consumers > Individual Enrollments (/individual/manage-individual-accounts). */
 @webPage
 export class IndividualEnrollmentsPage extends BasePage {
