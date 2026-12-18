@@ -148,7 +148,7 @@ Feature: End-to-end onboarding - Producer, Agency, Group and Consumer
 
   # ==================== 4. Consumer ====================
 
-  @consumerEnrollment @employee
+  @consumerEnrollment @employee @tc-PJ-19
   Scenario: The agent's website offers a quote and a member login
     Given the agent of this run has completed onboarding
     When a consumer opens the agent's website

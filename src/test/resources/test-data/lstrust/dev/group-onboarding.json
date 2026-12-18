@@ -16,6 +16,7 @@
     "phone": "9125552390"
   },
   "existingUserEmail": "{PORTAL_ADMIN_EMAIL}",
+  "taxIdOfAnotherGroup": "503033837",
   "companyDetails": {
     "organizationType": "Corporation",
     "tin": "5{RUN_DIGITS}"

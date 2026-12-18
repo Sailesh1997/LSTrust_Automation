@@ -178,9 +178,27 @@ export class HybridCompanyDetailsPage extends HybridSetupStep {
     return 'Hybrid Company Details Page';
   }
 
+  /**
+   * Opens Company Details and waits until the saved group data is in the form, so later steps never type into a form
+   * that is still loading. Signing in moves the Group Admin to the set-up step they are on, and that move can arrive
+   * after this page was requested: a page that was moved away from is requested again (at most 3 times).
+   */
   async open(groupId: string): Promise<void> {
-    await this.page.goto(`/groups/hybrid/company-details/${groupId}`);
-    await this.groupNameInput.waitFor();
+    for (let attempt = 1; ; attempt++) {
+      await this.page.goto(`/groups/hybrid/company-details/${groupId}`);
+      const loaded = await expect(this.groupNameInput).not.toHaveValue('', { timeout: 20000 }).then(() => true, () => false);
+      if (loaded && this.page.url().includes('/company-details/')) return;
+      if (attempt === 3) throw new Error(`Company Details did not open: the page is ${this.page.url()}`);
+    }
+  }
+
+  /** Types a TIN into the masked field (it shows only the last 4 digits once typed). */
+  async enterTin(tin: string): Promise<void> {
+    await this.tinInput.click();
+    await this.tinInput.press('ControlOrMeta+a');
+    await this.tinInput.press('Backspace');
+    await this.tinInput.pressSequentially(tin);
+    await this.tinInput.press('Tab');
   }
 }
 
@@ -216,6 +234,9 @@ export class HybridMemberCensusPage extends HybridSetupStep {
   readonly membersTable = this.page.getByTestId('tableCard');
   readonly memberNames = this.page.getByTestId(/^employeeName\d+$/);
   readonly memberClasses = this.page.getByTestId(/^employeeClass_\d+$/);
+  readonly firstMemberName = this.page.getByTestId('tableName_tbody_0_1');
+  readonly firstMemberActions = this.page.getByTestId('row_0');
+  readonly deleteMenuItem = this.page.getByRole('menuitem', { name: 'Delete', exact: true });
   readonly noMembersText = this.page.getByTestId('tableCard').getByText('No members yet', { exact: true });
   readonly completeSetupButton = this.page.getByRole('button', { name: 'Complete Setup', exact: true });
   readonly confirmDialog = this.page.getByRole('dialog');

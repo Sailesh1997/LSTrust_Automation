@@ -3,6 +3,36 @@ import { webPage } from '../../../main/web-page';
 import { BasePage } from './base-page';
 
 @webPage
+export class AgentRecordPage extends BasePage {
+  readonly agentName = this.page.getByTestId('manageAgentHeaderCard').getByTestId('agentName');
+  readonly dateOfBirth = this.page.getByTestId('agentDob');
+  readonly lineOfBusiness = this.page.getByTestId('lineOfBusiness');
+  readonly table = this.page.getByTestId('tableCard');
+
+  name(): string {
+    return 'Agent Record Page';
+  }
+
+  /** Opens the agent record at the path saved when the agent was listed in All Agents (/manage/agent/<id>). */
+  async open(recordPath: string): Promise<void> {
+    await this.page.goto(recordPath);
+    await this.agentName.waitFor();
+  }
+
+  readonly agencyLink = this.page.getByTestId('manageAgentHeaderCard').getByTestId('agencyName');
+  readonly routingNumber = this.page.getByTestId('routingNumber');
+  readonly accountNumber = this.page.getByTestId('accountNumber');
+
+  tab(name: string) {
+    return this.page.getByRole('navigation').getByRole('button', { name, exact: true });
+  }
+
+  row(text: string) {
+    return this.table.getByRole('row').filter({ hasText: text });
+  }
+}
+
+@webPage
 export class ProducersPage extends BasePage {
   readonly addAgentButton = this.page.getByRole('button', { name: 'Add Agent', exact: true });
   readonly filtersButton = this.page.getByRole('button', { name: 'Filters', exact: true });

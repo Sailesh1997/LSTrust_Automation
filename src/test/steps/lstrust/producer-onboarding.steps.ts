@@ -2,7 +2,7 @@ import path from 'path';
 import { expect } from '@playwright/test';
 import { createBdd, DataTable } from 'playwright-bdd';
 import {
-  AgentAgencyPage, AgentBackgroundPage, AgentInformationPage, AgentInviteSuccessPage, AgentLicensePage, AgentOnboardingCompletePage,
+  AgentAgencyPage, AgentBackgroundPage, AgentRecordPage, AgentInformationPage, AgentInviteSuccessPage, AgentLicensePage, AgentOnboardingCompletePage,
   AgentTermsPage, ProducersPage,
 } from '../../pages/lstrust/producer-pages';
 import { PortalShell, WelcomeModal } from '../../pages/lstrust/auth-pages';
@@ -448,4 +448,69 @@ Then('the Portal Admin sees the agent in All Agents with status {string}', async
   await expect(row).toContainText(new RegExp(status, 'i'));
   await expect(row).toContainText(scenario.data.agency.agencyName);
   await evidence(page, $testInfo, 'agent active');
+});
+
+Given('the agent onboarded earlier in this run', async ({ $testInfo }) => {
+  requireFromRun($testInfo, 'agentOnboarded', 'Completing the producer onboarding');
+  requireFromRun($testInfo, 'agentRecord', 'Listing the new agent in All Agents');
+});
+
+When('the Portal Admin opens the agent record tab {string}', async ({}, tab: string) => {
+  const r = pageObject<AgentRecordPage>('Agent Record Page');
+  if (!r.page.url().includes(readRunState().agentRecord)) await r.open(readRunState().agentRecord);
+  await r.tab(tab).click();
+});
+
+Then('these documents are listed with their type, a date and their creator:', async ({ page, $testInfo }, table: DataTable) => {
+  const r = pageObject<AgentRecordPage>('Agent Record Page');
+  const g = scenario.data.agent;
+  for (const doc of table.hashes()) {
+    const row = r.row(doc.document);
+    await expect(row, `Document "${doc.document}" is listed`).toHaveCount(1);
+    const cells = row.getByRole('cell');
+    await expect(cells.nth(1), `Type of "${doc.document}"`).toHaveText(doc.type);
+    await expect(cells.nth(2), `Date of "${doc.document}"`).toHaveText(/^\d{2}\/\d{2}\/\d{4}\s+\d{1,2}:\d{2} [AP]M$/);
+    const creator = doc['created by'] === 'the agent' ? `${g.lastName}, ${g.firstName}` : doc['created by'];
+    await expect(cells.nth(3), `Creator of "${doc.document}"`).toHaveText(creator);
+  }
+  await evidence(page, $testInfo, 'agent documents');
+});
+
+Then('these emails are listed as sent with a send date:', async ({ page, $testInfo }, table: DataTable) => {
+  const r = pageObject<AgentRecordPage>('Agent Record Page');
+  for (const { subject } of table.hashes()) {
+    const row = r.row(subject);
+    await expect(row, `Email "${subject}" is listed`).toHaveCount(1);
+    await expect(row.getByRole('cell').nth(1), `Send date of "${subject}"`).toHaveText(/^\d{2}\/\d{2}\/\d{4}$/);
+    await expect(row.getByRole('cell').nth(2), `Status of "${subject}"`).toHaveText('Sent');
+  }
+  await evidence(page, $testInfo, 'agent emails');
+});
+
+When('the Portal Admin opens the agent record', async ({ $testInfo }) => {
+  await pageObject<AgentRecordPage>('Agent Record Page').open(requireFromRun($testInfo, 'agentRecord', 'Listing the new agent in All Agents'));
+});
+
+Then('Date of Birth is shown as MM\\/DD\\/YYYY and Line of Business as plain text', async ({ page, $testInfo }) => {
+  const r = pageObject<AgentRecordPage>('Agent Record Page');
+  await evidence(page, $testInfo, 'agent details');
+  await expect(r.dateOfBirth).toContainText(/\d{2}\/\d{2}\/\d{4}/);
+  await expect(r.lineOfBusiness, 'No internal code such as group_sales').not.toContainText('_');
+});
+
+When('the Portal Admin opens the agency of the agent', async ({ $testInfo }) => {
+  const r = pageObject<AgentRecordPage>('Agent Record Page');
+  await r.open(requireFromRun($testInfo, 'agentRecord', 'Listing the new agent in All Agents'));
+  await r.agencyLink.click();
+  await r.routingNumber.waitFor();
+});
+
+Then('only the last 4 digits of the routing and account numbers are shown', async ({ page, $testInfo }) => {
+  const r = pageObject<AgentRecordPage>('Agent Record Page');
+  const bank = scenario.data.agency;
+  await evidence(page, $testInfo, 'agency banking');
+  await expect(r.routingNumber).not.toContainText(bank.routingNumber);
+  await expect(r.routingNumber).toContainText(bank.routingNumber.slice(-4));
+  await expect(r.accountNumber).not.toContainText(bank.accountNumber);
+  await expect(r.accountNumber).toContainText(bank.accountNumber.slice(-4));
 });

@@ -13,11 +13,13 @@ Feature: Producer Onboarding
 
   # ---------- Get Appointed (public request to onboard) ----------
 
+  # The address of the public Get Appointed page on DEV is not known yet (/get-appointed is "page isn't available").
   @requestToOnboard @visitor @todo @tc-PJ-01 @tc-SAN-008
   Scenario: The public Get Appointed page lets a new producer request to onboard
     When a visitor opens the Get Appointed page
     Then the Get Appointed form is displayed
 
+  # DEV Producers shows one All Agents list with filters; there is no "Requests to Onboard" queue to open.
   @requestToOnboard @portalAdmin @todo @tc-PJ-02 @tc-SAN-009
   Scenario: Requests to Onboard lists the requests with Send Onboarding Invite and Decline
     Given the Portal Admin is signed in
@@ -94,6 +96,7 @@ Feature: Producer Onboarding
       | Date of Birth                  | {DATE-3650}  | Agent must be 18 years of age or older                                                                        |
       | Zip Code                       | 123          | Invalid Zipcode                                                                                               |
 
+  # Not written yet: the brand colour field still needs to be explored on DEV.
   @addAgent @portalAdmin @todo @tc-SAN-071
   Scenario: The brand colour accepts only a valid colour value
     Given the Portal Admin is signed in
@@ -138,16 +141,12 @@ Feature: Producer Onboarding
   #   When the Portal Admin enters valid details for another agent with the same NPN and saves
   #   Then the Add Agent page is still displayed
 
-  @agentWebsite @visitor @todo @tc-PJ-19
-  Scenario: The agent's branded public page and login page open from the website suffix
-    Given the agent created earlier in this run
-    When a visitor opens the agent's website suffix
-    Then the page shows the agent's name, phone and logo
-    When a visitor opens the agent's branded login page
-    Then the branded login page is displayed
+  # PJ-19 (the agent's website and branded login) is checked in the end-to-end feature, with the agent of that run.
 
   # ---------- Agent activation ----------
 
+  # Must run before the agent activates (an invitation link works once); not written yet. The same check for the
+  # Group Admin is parked as an open DEV bug in Group Onboarding (the raw backend error is shown).
   @activation @principalAgent @todo @tc-PJ-07
   Scenario: A wrong verification code and a weak password are refused
     Given the agent created earlier in this run
@@ -168,6 +167,7 @@ Feature: Producer Onboarding
     When the agent closes the welcome modal
     Then the onboarding opens on Agent Information with the details entered by the Portal Admin
 
+  # Not written yet: changing the mobile phone also changes what the Sanity feature expects on the agent profile.
   @agentOnboarding @portalAdmin @principalAgent @todo @tc-PJ-08 @tc-HOS-05
   Scenario: The agent can correct Agent Information before moving on
     Given the agent of this run is signed in
@@ -197,6 +197,7 @@ Feature: Producer Onboarding
     Then the Add License dialog shows License Category, Entity, State, Type, Number and dates
     And the Add License dialog Save button stays disabled until the licence is complete
 
+  # Not written yet: the Add License date checks and the E&O upload types still need to be explored on DEV.
   @agentOnboarding @principalAgent @todo @tc-PJ-23 @tc-PJ-31 @tc-PJ-32
   Scenario: Past expiry dates and unsupported E&O files are refused during onboarding
     Given the agent of this run is signed in
@@ -241,6 +242,7 @@ Feature: Producer Onboarding
     When the agent ticks Same as Principal Agent
     Then the agency admin details are copied from the agent
 
+  # Not written yet: the onboarding logo hint still needs to be explored (the agency page lists .jpg, .jpeg, .png).
   @agentOnboarding @principalAgent @todo @tc-PJ-11
   Scenario: The agency logo accepts every file type the page lists
     Given the agent of this run is signed in
@@ -271,6 +273,7 @@ Feature: Producer Onboarding
 
   # ---------- Step 5: Terms & Conditions ----------
 
+  # Not written yet: the agreement opens as a document whose text still needs to be read on DEV.
   @agentOnboarding @principalAgent @todo @tc-PJ-15
   Scenario: The producer agreements show the agent's own details
     Given the agent of this run is signed in
@@ -300,31 +303,44 @@ Feature: Producer Onboarding
     Given the agent created earlier in this run
     Then the agent receives the email "Onboarding Complete: Start Selling Today"
 
-  @agentDetails @portalAdmin @todo @tc-PJ-52 @tc-AGENT_005
-  Scenario: Agent Details shows the onboarding data in a readable format
-    Given the agent created earlier in this run
-    And the Portal Admin is signed in
-    When the Portal Admin opens the agent record
-    Then Date of Birth is shown as MM/DD/YYYY and Line of Business as plain text
+  # Open DEV bug (18-Dec): Date of Birth is shown as "1986-04-17T18:30:00.000Z" and Line of Business as "group_sales".
+  # Commented out until the bug is fixed; uncomment it (and drop @fail) to check the fix.
+  # @agentDetails @portalAdmin @fail @tc-PJ-52 @tc-AGENT_005
+  # Scenario: Agent Details shows the onboarding data in a readable format
+  #   Given the agent created earlier in this run
+  #   And the Portal Admin is signed in
+  #   When the Portal Admin opens the agent record
+  #   Then Date of Birth is shown as MM/DD/YYYY and Line of Business as plain text
 
-  @agentDetails @portalAdmin @todo @tc-AGENCY_002
-  Scenario: The agency bank account and routing numbers are masked
-    Given the agent created earlier in this run
-    And the Portal Admin is signed in
-    When the Portal Admin opens the agency of the agent
-    Then only the last 4 digits of the routing and account numbers are shown
+  # Open DEV bug (18-Dec): the agency page shows the full routing number and account number.
+  # Commented out until the bug is fixed; uncomment it (and drop @fail) to check the fix.
+  # @agentDetails @portalAdmin @fail @tc-AGENCY_002
+  # Scenario: The agency bank account and routing numbers are masked
+  #   Given the agent created earlier in this run
+  #   And the Portal Admin is signed in
+  #   When the Portal Admin opens the agency of the agent
+  #   Then only the last 4 digits of the routing and account numbers are shown
 
-  @agentDetails @portalAdmin @todo @tc-PJ-57 @tc-PJ-58
+  @agentDetails @portalAdmin @tc-PJ-57 @tc-PJ-58
   Scenario: The agent record lists the onboarding documents and the emails sent
-    Given the agent created earlier in this run
+    Given the agent onboarded earlier in this run
     And the Portal Admin is signed in
-    When the Portal Admin opens the Documents tab of the agent
-    Then the onboarding documents and the uploaded files are listed with type, date and creator
-    When the Portal Admin opens the Emails tab of the agent
-    Then the invitation and onboarding emails are listed with subject and send date
+    When the Portal Admin opens the agent record tab "Documents"
+    Then these documents are listed with their type, a date and their creator:
+      | document                      | type         | created by |
+      | Producer_Onboard_Attestations | Attestations | System     |
+      | w9-form                       | W-9          | the agent  |
+      | evidence-of-coverage          | -            | the agent  |
+      | agency-logo                   | -            | the agent  |
+    When the Portal Admin opens the agent record tab "Emails"
+    Then these emails are listed as sent with a send date:
+      | subject                                  |
+      | It's Time To Onboard: Start Now          |
+      | Onboarding Complete: Start Selling Today |
 
   # ---------- Agent Set-Up: onboarding completed on the agent's behalf ----------
 
+  # Needs a second agent for each run; not written yet.
   @agentSetup @portalAdmin @todo @tc-PJ-47 @tc-SAN-011
   Scenario: Portal Admin completes Steps 1 to 4 for a second agent with Agent Set-Up
     Given the Portal Admin is signed in

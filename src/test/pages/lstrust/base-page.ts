@@ -18,9 +18,9 @@ export abstract class BasePage implements AbstractPage {
 
   /**
    * The message under a form field, marked with data-cy="errorAt_<field id>".
-   * The phone fields lost that marker on DEV (reported to the developers), so for them the message is found as the
-   * text inside the field's own block (the nearest element holding both its label and its input), leaving out the
-   * label. This is limited to the phone fields: in dropdown fields the same search would also match the options.
+   * The phone fields and the TIN lost that marker on DEV (reported to the developers), so for them the message is found
+   * as the text inside the field's own block (the nearest element holding both its label and its input), leaving out
+   * the label. This is limited to these text fields: in dropdown fields the same search would also match the options.
    */
   fieldError(field: string): Locator {
     const marked = this.page.getByTestId(`errorAt_${field}`);
@@ -30,7 +30,7 @@ export abstract class BasePage implements AbstractPage {
   }
 
   /** Field ids whose message has no errorAt_ marker on DEV. */
-  private static readonly FIELDS_WITHOUT_ERROR_MARKER = new Set(['businessPhone', 'alternatePhone', 'groupAdminPhone']);
+  private static readonly FIELDS_WITHOUT_ERROR_MARKER = new Set(['businessPhone', 'alternatePhone', 'groupAdminPhone', 'taxIdentificationNumberMasked']);
 
   get pageMessage(): Locator {
     return this.page.getByTestId('errorMessage');

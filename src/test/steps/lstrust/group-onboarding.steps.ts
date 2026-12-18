@@ -6,7 +6,7 @@ import {
 import { PortalShell, WelcomeModal } from '../../pages/lstrust/auth-pages';
 import { portalAdmin } from '../../support/lstrust/credentials';
 import { waitForMessage } from '../../support/lstrust/mailbox';
-import { writeCensusFile, CensusMember } from '../../support/lstrust/census-file';
+import { CENSUS_COLUMNS, readSpreadsheet, writeCensusFile, writeSpreadsheet, CensusMember } from '../../support/lstrust/census-file';
 import { readRunState, resolveString, runId, saveRunState } from '../../support/lstrust/test-data';
 import { evidence, onlyOncePerRun, pageObject, requireFromRun, scenario, signIn, signInCreatedUser } from './common.steps';
 
@@ -22,6 +22,9 @@ const fieldId = (field: string) => {
   return id;
 };
 const STEP_PATH: Record<string, string> = { 'Company Details': 'company-details', 'Enrollment Dates': 'enrollment-dates', 'Member Census': 'employee-census' };
+
+// Values one step of a scenario keeps for a later step of the same scenario.
+const kept: { typedDate?: string; template?: string; members?: string[]; deletedMember?: string } = {};
 
 When('the Portal Admin opens Add New Employer Group', async () => {
   await addGroup().open();
@@ -118,6 +121,31 @@ Then('a validation message is shown for the group field {string}', async ({ page
 When('the Portal Admin enters the email of an existing portal user as the Group Admin Email', async () => {
   const p = addGroup();
   await p.enterAndLeave(p.groupAdminEmailInput, scenario.data.existingUserEmail);
+});
+
+When('the Portal Admin types the first of next month without separators in {string}', async ({}, field: string) => {
+  const p = addGroup();
+  const input = p.inputFor(field);
+  kept.typedDate = resolveString('{FIRST_OF_MONTH+1}');
+  await input.click();
+  await input.pressSequentially(kept.typedDate.replace(/\D/g, ''));
+  await input.press('Tab');
+});
+
+Then('the effective date is shown as MM\\/DD\\/YYYY', async ({ page, $testInfo }) => {
+  await expect(addGroup().effectiveDateInput).toHaveValue(kept.typedDate!);
+  await expect(addGroup().effectiveDateInput).toHaveValue(/^\d{2}\/\d{2}\/\d{4}$/);
+  await evidence(page, $testInfo, 'effective date formatted');
+});
+
+When('the Portal Admin picks the agent from the test data', async () => {
+  const p = addGroup();
+  await p.chooseOption(p.agentSelect, sellingAgentName(scenario.data));
+});
+
+Then('no message is shown under the Agent', async ({ page, $testInfo }) => {
+  await expect(addGroup().fieldError('agent')).toHaveCount(0);
+  await evidence(page, $testInfo, 'agent picked');
 });
 
 When('the Portal Admin enters valid Hybrid group details', async ({ page, $testInfo }) => {
@@ -283,7 +311,10 @@ When('the Group Admin selects {string} as Type of Organization and clicks Next',
 });
 
 Then('the company field {string} shows the message {string}', async ({ page, $testInfo }, field: string, message: string) => {
-  const id = { 'Other (Explain)': 'otherOrg', 'Type of Organization': 'organizationType', 'Tax Identification Number (TIN)': 'taxIdentificationNumberMasked' }[field];
+  const id = {
+    'Other (Explain)': 'otherOrg', 'Type of Organization': 'organizationType', 'Tax Identification Number (TIN)': 'taxIdentificationNumberMasked',
+    'Eligible Member Count': 'groupSize',
+  }[field];
   await expect(companyDetails().fieldError(id!)).toHaveText(message);
   await evidence(page, $testInfo, `${field} message`);
 });
@@ -298,6 +329,31 @@ When('the Group Admin completes Company Details with a valid organisation type a
   await evidence(page, $testInfo, 'company details completed');
   await p.nextButton.click();
   saveRunState({ companyDetailsSaved: true });
+});
+
+When('the Group Admin clears Eligible Member Count and clicks Next', async () => {
+  const p = companyDetails();
+  await p.eligibleMemberCountInput.fill('');
+  await p.nextButton.click();
+});
+
+Then('Company Details stays open', async ({ page }) => {
+  await expect(page, 'Company Details must not be saved').toHaveURL(/\/company-details\//);
+  await expect(companyDetails().nextButton).toBeVisible();
+});
+
+When('the Group Admin enters {string} as the EIN and clicks Next', async ({}, tin: string) => {
+  const p = companyDetails();
+  await p.einRadio.check({ force: true });
+  await p.enterTin(tin);
+  await p.nextButton.click();
+});
+
+When('the Group Admin enters the Tax ID of another group from the test data and clicks Next', async () => {
+  const p = companyDetails();
+  await p.einRadio.check({ force: true });
+  await p.enterTin(scenario.data.taxIdOfAnotherGroup);
+  await p.nextButton.click();
 });
 
 Then('Enrollment Dates shows the group name, both open enrollment dates and the Previous and Next buttons', async ({ page, $testInfo }) => {
@@ -354,6 +410,62 @@ Then('the open enrollment dates are refused and Enrollment Dates stays open', as
   await expect(dateMessage, 'A message explains the allowed dates').toBeVisible();
 });
 
+/** The 15th of the month before the effective date of the group of this run. */
+function lastOpenEnrollmentDay(): Date {
+  const [m, , y] = readRunState().effectiveDate.split('/').map(Number);
+  return new Date(y, m - 2, 15);
+}
+
+Then('the open enrollment end date is the 15th of the month before the effective date', async ({ page, $testInfo }) => {
+  const fifteenth = lastOpenEnrollmentDay();
+  const expected = `${String(fifteenth.getMonth() + 1).padStart(2, '0')}/15/${fifteenth.getFullYear()}`;
+  await expect(enrollmentDates().endDateInput).toHaveValue(expected);
+  await evidence(page, $testInfo, 'default end date');
+});
+
+When('the Group Admin clicks Previous', async () => {
+  await census().previousButton.click();
+});
+
+When('the Group Admin clicks Next', async () => {
+  await enrollmentDates().nextButton.click();
+});
+
+Then('the saved open enrollment dates are shown', async ({ $testInfo }) => {
+  requireFromRun($testInfo, 'enrollmentDatesSaved', 'Saving the open enrollment dates');
+  const s = readRunState();
+  await expect(enrollmentDates().startDateInput).toHaveValue(s.openEnrollmentStart);
+  await expect(enrollmentDates().endDateInput).toHaveValue(s.openEnrollmentEnd);
+});
+
+/** Opens each Hybrid set-up step and returns its visible text. */
+async function setupStepTexts(): Promise<Record<string, string>> {
+  const texts: Record<string, string> = {};
+  for (const step of Object.keys(STEP_PATH)) {
+    const id = readRunState().groupId;
+    if (step === 'Company Details') await companyDetails().open(id);
+    else if (step === 'Enrollment Dates') await enrollmentDates().open(id);
+    else await census().open(id);
+    await pageObject<WelcomeModal>('Welcome Modal').dismissIfShown();
+    texts[step] = await companyDetails().page.locator('body').innerText();
+  }
+  return texts;
+}
+
+Then('no Hybrid set-up step shows {string} or {string}', async ({}, first: string, second: string) => {
+  for (const [step, text] of Object.entries(await setupStepTexts())) {
+    expect(text, `${step} shows "${first}"`).not.toContain(first);
+    expect(text, `${step} shows "${second}"`).not.toContain(second);
+  }
+});
+
+Then('no Hybrid set-up step says {string}', async ({ page, $testInfo }, word: string) => {
+  for (const [step, text] of Object.entries(await setupStepTexts())) {
+    expect(text, `${step} says "${word}"`).not.toMatch(new RegExp(word, 'i'));
+  }
+  await evidence(page, $testInfo, 'member census wording');
+});
+
 When('the Group Admin enters the open enrollment dates from the test data and clicks Next', async () => {
   const p = enrollmentDates();
   const oe = scenario.data.openEnrollment;
@@ -386,6 +498,78 @@ When('the Group Admin uploads {string} as the census', async ({}, file: string) 
 Then('the census upload shows {string}', async ({ page, $testInfo }, message: string) => {
   await expect(census().uploadArea.first(), 'Wrong file type message in the upload area').toContainText(message);
   await evidence(page, $testInfo, 'census invalid file');
+});
+
+When('the Group Admin downloads the census file template', async ({ page, $testInfo }) => {
+  const [download] = await Promise.all([page.waitForEvent('download'), census().templateButton.click()]);
+  expect(download.suggestedFilename(), 'Template is an Excel file').toMatch(/\.xlsx$/);
+  kept.template = $testInfo.outputPath(download.suggestedFilename());
+  await download.saveAs(kept.template);
+});
+
+Then('the template is an Excel file with the sheets {string} and {string}', async ({}, first: string, second: string) => {
+  expect(readSpreadsheet(kept.template!).sheets).toEqual(expect.arrayContaining([first, second]));
+});
+
+Then('the template has the census columns', async () => {
+  const { texts } = readSpreadsheet(kept.template!);
+  for (const column of CENSUS_COLUMNS) expect(texts, `Template column "${column}"`).toContain(column);
+});
+
+When('the Group Admin uploads a census where two members share one email address', async ({ page, $testInfo }) => {
+  const [first, second] = scenario.data.draftMembers as CensusMember[];
+  const file = writeCensusFile(`hybrid-census-duplicate-email-${runId()}.xlsx`, [first, { ...second, email: first.email }]);
+  await census().uploadCensus(file);
+  await census().waitForUploadResult();
+  await evidence(page, $testInfo, 'census with a duplicate email');
+});
+
+Then('both members are reported with {string}', async ({}, message: string) => {
+  const p = census();
+  await expect(p.uploadStatus).toHaveText('Needs attention');
+  await expect(p.membersNeedingAttention).toHaveText('2');
+  for (const m of (scenario.data.draftMembers as CensusMember[]).slice(0, 2)) {
+    const error = p.rowErrors.filter({ hasText: `${m.firstName} ${m.lastName}` });
+    await expect(error, `${m.firstName} ${m.lastName} is reported`).toHaveCount(1);
+    await expect(error).toContainText(message);
+  }
+});
+
+When('the Group Admin notes the members listed on the census', async () => {
+  kept.members = await census().memberNames.allInnerTexts();
+});
+
+When('the Group Admin uploads an Excel file that is not a census', async () => {
+  const file = writeSpreadsheet(`not-a-census-${runId()}.xlsx`, 'Budget', [['Item', 'Cost'], ['Paper', '12'], ['Ink', '30']]);
+  await census().uploadCensus(file);
+  await census().waitForUploadResult();
+});
+
+Then('the upload shows {string} and asks for the template columns', async ({ page, $testInfo }, message: string) => {
+  // The page writes the apostrophe as a typographic one (couldn’t), so any character is accepted there.
+  await expect(page.getByText(new RegExp(message.replace(/'/g, '.'))).first()).toBeVisible();
+  await expect(page.getByText(/missing expected columns/)).toBeVisible();
+  await evidence(page, $testInfo, 'file that is not a census');
+});
+
+Then('the census still lists the same members', async () => {
+  await expect.poll(() => census().memberNames.allInnerTexts(), { message: 'Members are unchanged' }).toEqual(kept.members);
+});
+
+When('the Group Admin deletes the first member from its Actions menu', async () => {
+  const p = census();
+  kept.deletedMember = (await p.firstMemberName.innerText()).trim();
+  await p.firstMemberActions.click();
+  await p.deleteMenuItem.click();
+});
+
+Then('the member is no longer listed, also after the page is reloaded', async ({ page, $testInfo }) => {
+  const p = census();
+  await expect(p.memberRow(kept.deletedMember!), `${kept.deletedMember} is deleted`).toHaveCount(0);
+  await evidence(page, $testInfo, 'member deleted');
+  await p.open(readRunState().groupId);
+  await expect(p.memberNames.first()).toBeVisible();
+  await expect(p.memberRow(kept.deletedMember!), `${kept.deletedMember} stays deleted`).toHaveCount(0);
 });
 
 function memberRows(includeMissingEmail: boolean): CensusMember[] {
@@ -565,4 +749,21 @@ Then('the Portal Admin sees the group is no longer {string} or {string}', async 
   await expect(g.accountStatus).toBeVisible();
   await expect(g.accountStatus).not.toHaveText(new RegExp(`^(${a}|${b})$`, 'i'));
   await evidence(page, $testInfo, 'group status after set-up');
+});
+
+When('the Portal Admin opens the group account page', async () => {
+  await pageObject<GroupAccountPage>('Group Account Page').open(readRunState().groupId);
+});
+
+Then('the group page tabs are exactly {string}, {string} and {string}', async ({ page, $testInfo }, a: string, b: string, c: string) => {
+  const tabs = page.getByRole('navigation').filter({ has: page.getByRole('button', { name: a, exact: true }) }).getByRole('button');
+  await expect(tabs).toHaveText([a, b, c]);
+  await evidence(page, $testInfo, 'group page tabs');
+});
+
+Then('the Federal Tax ID shows only its last 4 digits', async () => {
+  const tin = String(scenario.data.companyDetails.tin);
+  const shown = pageObject<GroupAccountPage>('Group Account Page').federalTaxId;
+  await expect(shown).toContainText(`**-***${tin.slice(-4)}`);
+  await expect(shown).not.toContainText(tin);
 });
