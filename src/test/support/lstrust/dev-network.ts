@@ -5,7 +5,7 @@ import { runId } from './test-data';
 
 /**
  * DEV firewall returns "403 Request blocked" when too many requests come from one address.
- * - Versioned static files are cached in memory per worker.
+ * - Versioned static files and page data are cached in memory per worker.
  * - Blocked or failed requests are retried; after a block the next scenario waits for a cool-down.
  * - DEV_FIREWALL_HEADER (optional) is added to portal requests only.
  */
@@ -83,6 +83,13 @@ function isVersionedStaticFile(request: Request, response: APIResponse): boolean
   return cacheControl.includes('immutable') || maxAge >= 3600 || HASHED_FILE.test(url.pathname);
 }
 
+/** Page data the portal prefetches for every menu link on each page; it only changes with a new DEV build. */
+function isPageData(request: Request, response: APIResponse): boolean {
+  if (request.method() !== 'GET' || response.status() !== 200) return false;
+  const url = new URL(request.url());
+  return url.host === portalHost() && /^\/page-data\/.+\.json$/.test(url.pathname);
+}
+
 /** Response headers for a cached file, without transport headers. */
 const TRANSPORT_HEADERS = new Set(['content-encoding', 'content-length', 'transfer-encoding', 'connection', 'keep-alive']);
 function replayHeaders(response: APIResponse): Record<string, string> {
@@ -118,7 +125,7 @@ export async function routeDevRequests(page: Page): Promise<void> {
           }
           const body = await response.body();
           if (!isBlocked(response, body)) {
-            if (isVersionedStaticFile(request, response) && cachedBytes + body.length <= MAX_CACHED_BYTES) {
+            if ((isVersionedStaticFile(request, response) || isPageData(request, response)) && cachedBytes + body.length <= MAX_CACHED_BYTES) {
               staticFiles.set(request.url(), { status: response.status(), headers: replayHeaders(response), body });
               cachedBytes += body.length;
             }
