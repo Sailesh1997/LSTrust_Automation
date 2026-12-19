@@ -252,10 +252,23 @@ Then('the selection shows {string}', async ({ page, $testInfo }, text: string) =
 Then('Molli Health prices every employee', async ({ page, $testInfo }) => {
   requireFromRun($testInfo, 'proposalBundlesPicked', 'Picking the bundles');
   const r = rates();
-  // Molli Health prices one member at a time, so this can take a few minutes
-  $testInfo.setTimeout($testInfo.timeout + 240_000);
-  await expect(r.ratesRetrieved, 'Rates retrieved from Molli Health').toBeVisible({ timeout: 240_000 });
-  await expect(r.membersPriced).toHaveText(`${scenario.data.employees.length} members priced by Molli Health`);
+  const employees = scenario.data.employees.length;
+  // Molli Health prices one member at a time, and the page stops asking for the rates after a few seconds,
+  // so the rates are read from the portal API on each reload until they are calculated
+  $testInfo.setTimeout($testInfo.timeout + 300_000);
+  let api = await r.loadRates();
+  await expect.poll(async () => {
+    api = await r.loadRates();
+    return `${api.ratesStatus} ${api.externalQuotesDone} of ${api.externalQuotesTotal}`;
+  }, { message: 'Rates status from the portal API', intervals: [15_000], timeout: 240_000 }).not.toMatch(/^CALCULATING/);
+  expect(api.ratesStatus, `Rates status, failure reason: ${api.ratesFailureReason}`).toBe('CALCULATED');
+  expect(api.ratesFailureReason, 'Rates failure reason').toBeNull();
+  expect(api.externalQuotesTotal, 'Members sent to Molli Health').toBe(employees);
+  expect(api.externalQuotesDone, 'Members priced by Molli Health').toBe(employees);
+  expect(api.memberCount, 'Members in the rates').toBe(employees);
+  expect(api.issues, 'Members Molli Health could not price').toEqual([]);
+  await expect(r.ratesRetrieved, 'Rates retrieved from Molli Health').toBeVisible({ timeout: 60_000 });
+  await expect(r.membersPriced).toHaveText(`${employees} members priced by Molli Health`);
   await evidence(page, $testInfo, 'rates retrieved');
 });
 
@@ -268,6 +281,17 @@ Then('every picked bundle is priced and the lowest-cost one is shown as a monthl
   const total = card.match(/\$[\d,]+\.\d{2}/)?.[0];
   expect(total, `Lowest-cost card shows a monthly total: "${card}"`).toBeTruthy();
   expect(bundles.some((b) => card.includes(b)), `Lowest-cost option is one of the picked bundles: "${card}"`).toBe(true);
+  // The page shows the same bundle totals the portal API sends
+  const api = await r.loadRates();
+  const employees = scenario.data.employees.length;
+  expect(api.bundles.map((b) => b.displayName).sort(), 'Bundles priced by the API').toEqual([...bundles].sort());
+  for (const b of api.bundles) {
+    expect(b.incomplete, `Bundle "${b.displayName}" fully priced`).toBe(false);
+    expect(b.memberCount, `Members in bundle "${b.displayName}"`).toBe(employees);
+  }
+  const shown = api.bundles.find((b) => card.includes(b.displayName));
+  const apiTotal = `$${shown?.monthlyTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  expect(total, `Lowest-cost total of "${shown?.displayName}" matches the API`).toBe(apiTotal);
   saveRunState({ lowestMonthlyTotal: total });
 });
 

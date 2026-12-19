@@ -45,8 +45,8 @@ export default defineConfig({
   fullyParallel: true,
   /* Fail the build on CI if you accidentally left test.only in the source code. */
   forbidOnly: !!process.env.CI,
-  /* Retry on CI only */
-  retries: process.env.CI ? 2 : 0,
+  /* Retry on CI only, once: a used invite link or code cannot be used again */
+  retries: process.env.CI ? 1 : 0,
   /* Opt out of parallel tests on CI. */
   workers: process.env.CI ? 1 : undefined,
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
@@ -93,8 +93,8 @@ export default defineConfig({
         testIdAttribute: 'data-cy',
         actionTimeout: 30000,
         navigationTimeout: 60000,
-        // Trace only for failed tests, no video
-        trace: { mode: 'retain-on-failure', snapshots: false, screenshots: true, sources: true },
+        // Trace only for the retry of a failed test on CI (recording every test slows the run), no video
+        trace: { mode: 'on-first-retry', snapshots: false, screenshots: true, sources: true },
         video: 'off',
       },
     },

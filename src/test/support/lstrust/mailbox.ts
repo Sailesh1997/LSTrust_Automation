@@ -202,7 +202,8 @@ export async function existingCodes(alias: string, after: Date): Promise<string[
 
 /** Waits for a verification-code email to `alias` sent since `after` and returns its code, skipping codes in `exclude`. */
 export async function waitForOneTimeCode(alias: string, after: Date, exclude: string[] = [], timeoutMs = 120_000): Promise<string> {
-  const old = new Set(exclude);
+  // Run ids in the address (e.g. user-261219-...) also look like codes
+  const old = new Set([...exclude, ...(alias.match(/\d{6}/g) ?? [])]);
   return pollMailbox(timeoutMs, `No new one-time code reached ${alias} within ${timeoutMs / 1000}s.`, async (mailbox) =>
     (await mailbox.find(alias, after, isCodeEmail)).flatMap((m) => m.codes).find((c) => !old.has(c)),
   );

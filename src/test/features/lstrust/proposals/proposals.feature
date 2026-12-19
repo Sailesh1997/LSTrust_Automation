@@ -117,6 +117,13 @@ Feature: Proposals - an agent quotes a prospective group
     When the agent clicks Next on the proposal
     Then the proposal opens on step "Proposal Document"
 
+  # Known bug: Rates & Pricing asks for the rates only twice; if Molli Health takes longer, "0 of N members priced" stays until a reload
+  # @principalAgent @fail
+  # Scenario: Rates & Pricing shows the rates once Molli Health has priced every employee, without a reload
+  #   Given the agent of this run is signed in
+  #   When the agent opens proposal step "Rates & Pricing" while Molli Health is still pricing
+  #   Then the page shows "Rates retrieved" once the portal API says the rates are calculated
+
   # ---------- Step 5: Proposal Document ----------
 
   @principalAgent

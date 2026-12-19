@@ -956,3 +956,54 @@ Then('every test member is listed with the enrollment status {string}', async ({
   }
   await evidence(page, $testInfo, 'members status');
 });
+
+// ---------- Table checks (one sign-in for all rows) ----------
+
+Then('each of these group values is refused with its message:', async ({ page, $testInfo }, table: DataTable) => {
+  const p = addGroup();
+  for (const { field, value, message } of table.hashes()) {
+    const v = resolveString(value);
+    if (field === 'Requested Effective Date') await p.enterDate(p.effectiveDateInput, v);
+    else await p.enterAndLeave(p.inputFor(field), v);
+    await p.sendToGroupButton.click();
+    await expect.soft(p.fieldError(fieldId(field)), `"${value}" in "${field}"`).toHaveText(message);
+    await evidence(page, $testInfo, `${field} ${value}`);
+  }
+});
+
+Then('each of these Tax IDs is refused with {string} and Company Details stays open:', async ({ page, $testInfo }, message: string, table: DataTable) => {
+  const p = companyDetails();
+  for (const { tin } of table.hashes()) {
+    await p.einRadio.check({ force: true });
+    await p.enterTin(tin);
+    await p.nextButton.click();
+    await expect.soft(p.fieldError('taxIdentificationNumberMasked'), `Tax ID "${tin}"`).toHaveText(message);
+    await expect(page, 'Company Details must not be saved').toHaveURL(/\/company-details\//);
+    await evidence(page, $testInfo, `tax id ${tin}`);
+  }
+});
+
+Then('each of these census problems is reported as 1 member with errors:', async ({ page, $testInfo }, table: DataTable) => {
+  const p = census();
+  const bad: CensusMember = scenario.data.memberWithoutEmail;
+  for (const { problem, column, value } of table.hashes()) {
+    await p.deleteAllMembers();
+    await expect(p.noMembersText, 'All census rows deleted').toBeVisible({ timeout: 30000 });
+    const file = writeCensusFile(`hybrid-census-bad-${column.replace(/\W+/g, '')}-${runId()}.xlsx`, [...scenario.data.draftMembers, memberWithProblem(column, value)]);
+    await p.uploadCensus(file);
+    await p.waitForUploadResult();
+    await evidence(page, $testInfo, `census with ${problem}`);
+    await expect.soft(p.uploadStatus, `Census with ${problem}`).toHaveText('Needs attention');
+    await expect.soft(p.membersNeedingAttention, `Census with ${problem}: "Need attention" count`).toHaveText('1');
+    await expect.soft(p.rowErrors.filter({ hasText: new RegExp(`${bad.firstName}|${bad.lastName}`) }), `Census with ${problem}: the row is listed`).toHaveCount(1);
+  }
+});
+
+Then('each of these old set-up links opens the Hybrid set-up on its step:', async ({ page, $testInfo }, table: DataTable) => {
+  const groupId = readRunState().groupId;
+  for (const { 'old page': oldPage, step } of table.hashes()) {
+    await page.goto(`/groups/${OLD_SETUP_PATH[oldPage]}/${groupId}`);
+    await expect.soft(page, `Old "${oldPage}" link`).toHaveURL(new RegExp(`/groups/hybrid/${STEP_PATH[step]}/${groupId}`), { timeout: 60000 });
+    await evidence(page, $testInfo, `old link ${oldPage}`);
+  }
+});

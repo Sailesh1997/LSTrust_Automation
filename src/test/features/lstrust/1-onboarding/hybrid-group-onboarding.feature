@@ -56,15 +56,11 @@ Feature: Group Onboarding (Hybrid)
     And the Add New Employer Group page is still displayed
 
   @portalAdmin
-  Scenario Outline: Add Group rejects "<value>" in <field>
+  Scenario: Add Group refuses invalid values with a message under the field
     Given the Portal Admin is signed in
     And the Portal Admin opens Add New Employer Group
     And the Portal Admin selects the "Hybrid" group category
-    When the Portal Admin enters "<value>" in the group field "<field>" and sends the group
-    Then the group field "<field>" shows the message "<message>"
-    And the Add New Employer Group page is still displayed
-
-    Examples:
+    Then each of these group values is refused with its message:
       | field                    | value                 | message                            |
       | Requested Effective Date | {MID_OF_MONTH+2}      | Value must be the first of a month |
       | Eligible Member Count    | abc                   | Invalid integer                    |
@@ -238,14 +234,10 @@ Feature: Group Onboarding (Hybrid)
 
   # TIN field takes max 9 digits, so 10 digits can't be typed
   @groupAdmin
-  Scenario Outline: Tax ID "<tin>" is refused
+  Scenario: Tax IDs in the wrong format are refused
     Given the Group Admin of the group created earlier in this run is signed in
     When the Group Admin opens set-up step "Company Details"
-    And the Group Admin enters "<tin>" as the EIN and clicks Next
-    Then the company field "Tax Identification Number (TIN)" shows the message "Invalid EIN"
-    And Company Details stays open
-
-    Examples:
+    Then each of these Tax IDs is refused with "Invalid EIN" and Company Details stays open:
       | tin        |
       | 12345678   |
       | 12-34A6789 |
@@ -316,12 +308,9 @@ Feature: Group Onboarding (Hybrid)
     And no Hybrid set-up step says "Employee"
 
   @groupAdmin
-  Scenario Outline: The old "<old page>" link opens the Hybrid set-up on "<step>"
+  Scenario: Old set-up links open the matching Hybrid step
     Given the Group Admin of the group created earlier in this run is signed in
-    When the Group Admin opens the old "<old page>" set-up link of the group
-    Then the Hybrid set-up opens on step "<step>"
-
-    Examples:
+    Then each of these old set-up links opens the Hybrid set-up on its step:
       | old page               | step             |
       | Policyholder Signature | Member Census    |
       | Account Details        | Company Details  |
@@ -377,14 +366,10 @@ Feature: Group Onboarding (Hybrid)
     Then the upload summary reports 1 member with errors
 
   @groupAdmin
-  Scenario Outline: A census row with <problem> is reported and not added
+  Scenario: Census rows with a problem are reported
     Given the Group Admin of the group created earlier in this run is signed in
     When the Group Admin opens set-up step "Member Census"
-    And the Group Admin deletes every member from the census
-    And the Group Admin uploads a census with the test members and one member with "<column>" set to "<value>"
-    Then the upload summary reports 1 member with errors
-
-    Examples:
+    Then each of these census problems is reported as 1 member with errors:
       | problem                  | column        | value                       |
       | no last name             | Last Name     |                             |
       | no sex                   | Sex           |                             |
