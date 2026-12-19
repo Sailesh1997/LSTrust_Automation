@@ -110,7 +110,7 @@ Three status tags change how a scenario runs, so they go after the user tag(s) w
 | `@fail` | Known product bug. Playwright expects the failure (reported as *Known bug*) and flags the test once the bug is fixed. Put a comment above it naming the bug. The scenarios of today's open bugs are commented out in the feature files (search for "Commented out until the bug is fixed"), so the regression stays green; once a bug is fixed, uncomment its scenario and drop `@fail`. |
 | `@fixme` | Temporarily skipped (shown as Blocked). |
 
-To run one feature, name its file instead of a tag: `npx playwright test group-onboarding --project=lstrust` (or `npm run test:group-onboarding`, `test:producer-onboarding`, `test:e2e`).
+To run one feature, name its file instead of a tag: `npx playwright test hybrid-group-onboarding --project=lstrust` (or `npm run test:group-onboarding`, `test:producer-onboarding`, `test:e2e`).
 
 Proposals and Hybrid Group Account continue the agent and the group made by Producer and Group Onboarding in the same run, so run them together with that feature (`test:proposals`, `test:group-account`). Run on their own, their scenarios are reported as Blocked.
 
