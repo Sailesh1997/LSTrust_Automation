@@ -195,6 +195,26 @@ export class RatesAndPricingPage extends ProposalStepPage {
   pricedBundle(name: string): Locator {
     return this.pricedBundles.filter({ hasText: name });
   }
+
+  /** Reloads the page and returns the rates the portal API (getGroupProposalRates) sends it. */
+  async loadRates(): Promise<ProposalRates> {
+    // Waits from the start of the reload, so an answer to the page before it is not read
+    await this.page.reload({ waitUntil: 'commit' });
+    const response = await this.page.waitForResponse((r) => r.url().endsWith('/graphql') && (r.request().postData() || '').includes('getGroupProposalRates('), { timeout: 60_000 });
+    const json = await response.json();
+    return json.data.getGroupProposalRates;
+  }
+}
+
+/** The part of the getGroupProposalRates answer that the tests check. */
+export interface ProposalRates {
+  ratesStatus: string;
+  ratesFailureReason: string | null;
+  externalQuotesDone: number;
+  externalQuotesTotal: number;
+  memberCount: number;
+  issues: { firstName: string; lastName: string; planName: string; message: string }[];
+  bundles: { displayName: string; monthlyTotal: number; memberCount: number; incomplete: boolean }[];
 }
 
 /** Step 5: Proposal Document (/proposals/proposal-document/<id>). Next creates the files and locks the version. */
