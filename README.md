@@ -30,7 +30,7 @@ If one is missing, the run stops at the start and says which one. See *Credentia
 
 | Path | Contents |
 |---|---|
-| `src/test/features/lstrust/` | Gherkin feature files |
+| `src/test/features/lstrust/` | Gherkin feature files, one folder per area (see below) |
 | `src/test/steps/lstrust/` | Step definitions |
 | `src/test/pages/lstrust/` | Page objects |
 | `src/test/support/lstrust/` | Credentials, mailbox (invitations and codes), test data, run state and the execution-summary reporter |
@@ -40,6 +40,19 @@ If one is missing, the run stops at the start and says which one. See *Credentia
 | `src/main/` | Shared framework: base page, page registry, generic web steps and utilities |
 | `playwright.config.ts` | Playwright and BDD configuration (project `lstrust`) |
 | `.github/workflows/lstrust-tests.yml` | CI pipeline |
+
+### Feature files
+
+One folder per area of the portal, one file per capability, named in lowercase with hyphens. The user of each scenario is its tag (`@portalAdmin`, `@groupAdmin`, ...), so `--grep @portalAdmin` runs one user's tests.
+
+| Folder | Feature files |
+|---|---|
+| `1-onboarding/` | Features that create the agents, groups and consumers the other features use: `e2e-onboarding`, `hybrid-group-onboarding`, `producer-onboarding`. Runs first, as files run in alphabetical order. |
+| `groups/` | `group-account` |
+| `proposals/` | `proposals` |
+| `sanity/` | `sanity` |
+
+A new feature that creates data for other features goes in `1-onboarding/`; any other feature goes in the folder of its area.
 
 ## Before you push
 
