@@ -1,5 +1,5 @@
 import path from 'path';
-import { expect, Page, TestInfo } from '@playwright/test';
+import { expect, Locator, Page, TestInfo } from '@playwright/test';
 import { createBdd, DataTable } from 'playwright-bdd';
 import { PageRegistry } from '../../../main/page-registry';
 import { AbstractPage } from '../../../main/abstract-page';
@@ -33,6 +33,14 @@ export async function evidence(page: Page, testInfo: TestInfo, label: string): P
   const file = testInfo.outputPath(`${label.replace(/[^A-Za-z0-9]+/g, '-').toLowerCase()}.png`);
   await page.screenshot({ path: file, fullPage: process.env.EVIDENCE !== 'viewport' });
   await testInfo.attach(label, { path: file, contentType: 'image/png' });
+}
+
+/** Clicks again if a list page that writes its filters into the URL swallowed the first click. */
+export async function clickUntilUrl(page: Page, target: Locator, url: RegExp): Promise<void> {
+  await expect(async () => {
+    if (!url.test(page.url())) await target.click({ timeout: 15000 });
+    await expect(page).toHaveURL(url, { timeout: 10000 });
+  }, `Click opens ${url}`).toPass({ timeout: 60000 });
 }
 
 /** Stops the test if this run already created it, instead of hitting a duplicate error. */

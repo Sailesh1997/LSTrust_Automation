@@ -9,7 +9,7 @@ import { PortalShell, WelcomeModal } from '../../pages/lstrust/auth-pages';
 import { portalAdmin } from '../../support/lstrust/credentials';
 import { waitForMessage } from '../../support/lstrust/mailbox';
 import { readRunState, resolveString, saveRunState } from '../../support/lstrust/test-data';
-import { evidence, onlyOncePerRun, pageObject, requireFromRun, scenario, signIn, signInCreatedUser } from './common.steps';
+import { clickUntilUrl, evidence, onlyOncePerRun, pageObject, requireFromRun, scenario, signIn, signInCreatedUser } from './common.steps';
 
 const { Given, When, Then } = createBdd();
 
@@ -31,8 +31,7 @@ const STEP_PATH: Record<string, string> = {
 
 When('the Portal Admin opens Add Agent', async ({ page }) => {
   await producers().open();
-  await producers().addAgentButton.click();
-  await expect(page).toHaveURL(/\/agentflow$/);
+  await clickUntilUrl(page, producers().addAgentButton, /\/agentflow$/);
   await expect(agentInfo().npnInput).toBeVisible();
 });
 

@@ -2,7 +2,7 @@ import { expect } from '@playwright/test';
 import { createBdd, DataTable } from 'playwright-bdd';
 import { DashboardPage, LsTrustLoginPage, PortalShell, UserProfilePage } from '../../pages/lstrust/auth-pages';
 import { EnrollShell } from '../../pages/lstrust/consumer-pages';
-import { evidence, pageObject, requireFromRun, scenario, signInCreatedUser } from './common.steps';
+import { clickUntilUrl, evidence, pageObject, requireFromRun, scenario, signInCreatedUser } from './common.steps';
 import { newAccountPassword, portalAdmin } from '../../support/lstrust/credentials';
 import { loadDataSet, readDataSet, readRunState } from '../../support/lstrust/test-data';
 
@@ -94,8 +94,7 @@ When('the user opens {string} from the menu', async ({ page }, item: string) => 
 
 Then('each of these menu pages opens with its title:', async ({ page, $testInfo }, table: DataTable) => {
   for (const { item, title, path } of table.hashes()) {
-    await shell().menuLink(item).click();
-    await expect(page, `"${item}" opens ${path}`).toHaveURL(new RegExp(`${path.replace(/[/]/g, '\\/')}`));
+    await clickUntilUrl(page, shell().menuLink(item), new RegExp(path.replace(/[/]/g, '\\/')));
     await expect(shell().pageTitle(title), `"${item}" shows the title "${title}"`).toBeVisible({ timeout: 30000 });
     await evidence(page, $testInfo, `menu page ${item}`);
   }

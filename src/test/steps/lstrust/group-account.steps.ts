@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 import { createBdd, DataTable } from 'playwright-bdd';
 import { GroupAccountPage } from '../../pages/lstrust/group-pages';
-import { evidence, pageObject, requireFromRun, scenario } from './common.steps';
+import { clickUntilUrl, evidence, pageObject, requireFromRun, scenario } from './common.steps';
 import { readRunState } from '../../support/lstrust/test-data';
 
 const { Given, When, Then } = createBdd();
@@ -43,8 +43,7 @@ Given('the Hybrid set-up of this run is complete', async ({ $testInfo }) => {
 });
 
 When('the Group Admin opens My Account', async ({ page }) => {
-  await page.getByTestId('myAccount').click();
-  await expect(page).toHaveURL(new RegExp(`/view-account/${readRunState().groupId}`), { timeout: 60000 });
+  await clickUntilUrl(page, page.getByTestId('myAccount'), new RegExp(`/view-account/${readRunState().groupId}`));
   await account().enrollmentJourney.waitFor({ timeout: 60000 });
 });
 
