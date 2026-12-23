@@ -161,6 +161,11 @@ export class MemberLoginPage extends BasePage {
   readonly emailInput = this.page.locator('#username');
   readonly passwordInput = this.page.locator('#password');
   readonly signInButton = this.page.getByRole('button', { name: /sign in/i }).first();
+  readonly signedInMarker = this.page.getByRole('button', { name: 'Sign out', exact: true });
+  readonly signOutButton = this.signedInMarker;
+  readonly signedInBox = this.page.locator('div').filter({ has: this.page.getByText('Signed in', { exact: true }) }).filter({ has: this.signedInMarker }).last();
+  readonly myAccountNavigation = this.page.getByRole('navigation', { name: 'My account' });
+  readonly welcomeBackHeading = this.page.getByRole('heading', { name: 'Welcome back.', exact: true });
 
   name(): string {
     return 'Member Login Page';

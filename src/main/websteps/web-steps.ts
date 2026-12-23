@@ -305,6 +305,11 @@ export class WebSteps {
     await expect(this.element(name)).not.toContainText(resolveValue(text));
   }
 
+  @Then('{string} contains a number')
+  async containsNumber(name: string) {
+    await expect(this.element(name)).toHaveText(/\d/);
+  }
+
   @Then('{string} has the value {string}')
   async hasValue(name: string, value: string) {
     await expect(this.element(name)).toHaveValue(resolveValue(value));

@@ -466,3 +466,7 @@ Then('the ID card shows the consumer, a member ID and the coverage start date', 
   await expect(card).toContainText(coverageStart);
   await evidence(page, $testInfo, 'id card');
 });
+
+When('the consumer signs out of the enrollment', async ({ page }) => {
+  await page.getByRole('button', { name: 'Sign out' }).click();
+});

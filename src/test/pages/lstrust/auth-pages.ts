@@ -12,6 +12,8 @@ export class LsTrustLoginPage extends BasePage {
   readonly signInError = this.page.getByTestId('errorMessage');
   readonly emailError = this.fieldError('email');
   readonly passwordError = this.fieldError('password');
+  readonly signedInMarker = this.page.getByTestId('avatarMenuTrigger');
+  readonly welcomeDialogCloseButton = this.page.getByTestId('welcomeModalOnClose');
 
   name(): string {
     return 'LS Trust Login Page';
@@ -38,6 +40,22 @@ export class PortalShell extends BasePage {
   readonly agencyName = this.page.getByTestId('agencyName');
   readonly sideMenu = this.page.getByRole('list').filter({ has: this.page.getByTestId('myUserProfile') });
   readonly header = this.page.getByRole('banner');
+  readonly menuLinks = this.sideMenu.getByRole('link');
+  readonly dashboardMenuLink = this.menuLink('Dashboard');
+  readonly groupsMenuLink = this.menuLink('Groups');
+  readonly proposalsMenuLink = this.menuLink('Proposals');
+  readonly consumersMenuLink = this.menuLink('Consumers');
+  readonly producersMenuLink = this.menuLink('Producers');
+  readonly providersMenuLink = this.menuLink('Providers');
+  readonly billingMenuLink = this.menuLink('Billing');
+  readonly claimsMenuLink = this.menuLink('Claims');
+  readonly usersMenuLink = this.menuLink('Users');
+  readonly myAgencyMenuLink = this.menuLink('My Agency');
+  readonly invitedAgenciesMenuLink = this.menuLink('Invited Agencies');
+  readonly agentDetailsMenuLink = this.menuLink('Agent Details');
+  readonly myUserProfileMenuLink = this.menuLink('My User Profile');
+  readonly contactUsMenuLink = this.menuLink('Contact Us');
+  readonly myAccountMenuLink = this.menuLink('My Account');
 
   name(): string {
     return 'Portal Shell';
@@ -149,6 +167,9 @@ export class DashboardPage extends BasePage {
   readonly search = this.page.getByTestId('subscriberSearchBox');
   readonly myActivities = this.page.getByTestId('myActivities');
   readonly myWorkList = this.page.getByTestId('myWorkList');
+  readonly activeGroupsTile = this.tile('Active Groups');
+  readonly activeConsumersTile = this.tile('Active Consumers');
+  readonly activeAgentsTile = this.tile('Active Agents');
 
   name(): string {
     return 'Dashboard Page';
@@ -177,3 +198,4 @@ export class UserProfilePage extends BasePage {
     return 'User Profile Page';
   }
 }
+

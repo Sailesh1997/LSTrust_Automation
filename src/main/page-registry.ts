@@ -14,6 +14,7 @@ export class PageRegistry {
     pages = {};
     for (const PageClass of WEB_PAGES) {
       const instance = new PageClass(page);
+      if (pages[instance.name()]) throw new Error(`Two page objects are named "${instance.name()}"`);
       pages[instance.name()] = instance;
     }
   }
