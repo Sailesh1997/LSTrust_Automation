@@ -10,9 +10,6 @@
     "resolveJsonModule": true,
     "moduleResolution": "node16",
 
-    //Enable decorator support
-    "experimentalDecorators": true,
-    "emitDecoratorMetadata": true,
 
     // Optional but useful for Playwright & BDD
     "types": ["node"]

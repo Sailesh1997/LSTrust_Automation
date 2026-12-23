@@ -1,3 +1,4 @@
+import { test } from '../../../main/fixtures';
 import { expect } from '@playwright/test';
 import { createBdd, DataTable } from 'playwright-bdd';
 import {
@@ -11,7 +12,7 @@ import { CENSUS_COLUMNS, readSpreadsheet, writeCensusFile, writeSpreadsheet, Cen
 import { readRunState, resolveString, runId, saveRunState } from '../../support/lstrust/test-data';
 import { evidence, onlyOncePerRun, pageObject, requireFromRun, scenario, signIn, signInCreatedUser } from './common.steps';
 
-const { Given, When, Then } = createBdd();
+const { Given, When, Then } = createBdd(test);
 
 const addGroup = () => pageObject<AddGroupPage>('Add Group Page');
 const companyDetails = () => pageObject<HybridCompanyDetailsPage>('Hybrid Company Details Page');

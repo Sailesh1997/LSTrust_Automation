@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { mailboxAlias, portalAdmin } from './credentials';
+import { saveRunData } from '../../../main/support/run-data';
 
 export type DataSet = Record<string, any>;
 
@@ -113,5 +114,9 @@ export function saveRunState(values: Record<string, any>, options: { userStatusC
   const f = stateFile();
   fs.mkdirSync(path.dirname(f), { recursive: true });
   fs.writeFileSync(f, JSON.stringify({ ...readRunState(), ...values }, null, 1));
+  // Also kept as run data, e.g. {data:group-onboarding.groupId}, for features on the web steps
+  for (const [key, value] of Object.entries(values)) {
+    if (value !== null && typeof value !== 'object') saveRunData(`${stateScope}.${key}`, String(value));
+  }
   if (options.userStatusChanged) fs.rmSync(sessionDir(), { recursive: true, force: true });
 }

@@ -1,3 +1,4 @@
+import { test } from '../../../main/fixtures';
 import path from 'path';
 import { expect } from '@playwright/test';
 import { createBdd, DataTable } from 'playwright-bdd';
@@ -11,7 +12,7 @@ import { waitForMessage } from '../../support/lstrust/mailbox';
 import { readRunState, resolveString, saveRunState } from '../../support/lstrust/test-data';
 import { clickUntilUrl, evidence, onlyOncePerRun, pageObject, requireFromRun, scenario, signIn, signInCreatedUser } from './common.steps';
 
-const { Given, When, Then } = createBdd();
+const { Given, When, Then } = createBdd(test);
 
 const producers = () => pageObject<ProducersPage>('Producers Page');
 const agentInfo = () => pageObject<AgentInformationPage>('Agent Information Page');

@@ -1,3 +1,4 @@
+import { test } from '../../../main/fixtures';
 import { expect, Locator, Page, TestInfo } from '@playwright/test';
 import { createBdd, DataTable } from 'playwright-bdd';
 import { PageRegistry } from '../../../main/page-registry';
@@ -5,11 +6,11 @@ import { AbstractPage } from '../../../main/abstract-page';
 import { LsTrustLoginPage, PortalShell, WelcomeModal } from '../../pages/lstrust/auth-pages';
 import { portalAdmin, newAccountPassword } from '../../support/lstrust/credentials';
 import { DataSet, loadDataSet, readDataSet, readRunState, resolveString, runId } from '../../support/lstrust/test-data';
-import { setValueResolver } from '../../../main/websteps/web-steps';
+import { setValueResolver } from '../../../main/support/values';
 import { forgetSession, restoreSession, saveSession } from '../../support/lstrust/session-cache';
 import { explainFailedWait, routeDevRequests, waitForFirewallCoolDown } from '../../support/lstrust/dev-network';
 
-const { Before, Given, When, Then } = createBdd();
+const { Before, Given, When, Then } = createBdd(test);
 
 export const scenario: { data: DataSet } = { data: {} };
 

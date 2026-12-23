@@ -1,3 +1,4 @@
+import { test } from '../../../main/fixtures';
 import { expect } from '@playwright/test';
 import { createBdd, DataTable } from 'playwright-bdd';
 import {
@@ -7,7 +8,7 @@ import { evidence, onlyOncePerRun, pageObject, requireFromRun, scenario } from '
 import { readRunState, saveRunState } from '../../support/lstrust/test-data';
 import { waitForMessage } from '../../support/lstrust/mailbox';
 
-const { Given, When, Then } = createBdd();
+const { Given, When, Then } = createBdd(test);
 
 const list = () => pageObject<ProposalListPage>('Proposal List Page');
 const prospectDetails = () => pageObject<ProspectDetailsPage>('Prospect Details Page');

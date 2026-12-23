@@ -1,10 +1,11 @@
+import { test } from '../../../main/fixtures';
 import { expect } from '@playwright/test';
 import { createBdd, DataTable } from 'playwright-bdd';
 import { GroupAccountPage } from '../../pages/lstrust/group-pages';
 import { clickUntilUrl, evidence, pageObject, requireFromRun, scenario } from './common.steps';
 import { readRunState } from '../../support/lstrust/test-data';
 
-const { Given, When, Then } = createBdd();
+const { Given, When, Then } = createBdd(test);
 
 const account = () => pageObject<GroupAccountPage>('Group Account Page');
 

@@ -1,3 +1,4 @@
+import { test } from '../../../main/fixtures';
 import { expect } from '@playwright/test';
 import { createBdd, DataTable } from 'playwright-bdd';
 import { DashboardPage, LsTrustLoginPage, PortalShell, UserProfilePage } from '../../pages/lstrust/auth-pages';
@@ -6,7 +7,7 @@ import { clickUntilUrl, evidence, pageObject, requireFromRun, scenario, signInCr
 import { newAccountPassword, portalAdmin } from '../../support/lstrust/credentials';
 import { loadDataSet, readDataSet, readRunState } from '../../support/lstrust/test-data';
 
-const { Given, When, Then } = createBdd();
+const { Given, When, Then } = createBdd(test);
 
 const shell = () => pageObject<PortalShell>('Portal Shell');
 const login = () => pageObject<LsTrustLoginPage>('LS Trust Login Page');

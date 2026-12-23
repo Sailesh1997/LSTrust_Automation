@@ -4,7 +4,7 @@ import { cucumberReporter, defineBddConfig } from 'playwright-bdd'
 // LS Trust suite. Scenarios tagged @todo are not generated.
 const testDir = defineBddConfig({
   features: 'src/test/features/lstrust/**/*.feature',
-  steps: ['src/main/websteps/**/*.ts', 'src/test/steps/lstrust/**/*.ts'],
+  steps: ['src/main/fixtures.ts', 'src/main/websteps/**/*.ts', 'src/test/steps/lstrust/**/*.ts'],
   outputDir: '.features-gen/lstrust',
   featuresRoot: 'src/test/features/lstrust',
   tags: 'not @todo',
@@ -23,12 +23,13 @@ dotenv.config({ path: path.resolve(__dirname, `src/test/resources/env/${envFile}
 // Optional, git-ignored overrides for local secrets (e.g. dev.local.env). CI passes these as environment variables.
 dotenv.config({ path: path.resolve(__dirname, `src/test/resources/env/${envFile}.local.env`), override: true, quiet: true });
 
-// Unique name per run (YYMMDD-HHmmss). Set LSTRUST_RUN_ID to continue an earlier run.
-if (!process.env.LSTRUST_RUN_ID) {
+// Unique name per run (YYMMDD-HHmmss). Set RUN_ID to continue an earlier run.
+if (!process.env.RUN_ID) {
   const d = new Date();
   const p = (n: number) => String(n).padStart(2, '0');
-  process.env.LSTRUST_RUN_ID = `${p(d.getFullYear() % 100)}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+  process.env.RUN_ID = process.env.LSTRUST_RUN_ID || `${p(d.getFullYear() % 100)}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
 }
+process.env.LSTRUST_RUN_ID = process.env.RUN_ID;
 
 // Test dates and the browser use the portal's time zone, so "today" matches the portal on any machine
 process.env.TZ = process.env.LSTRUST_TIMEZONE || 'America/New_York';

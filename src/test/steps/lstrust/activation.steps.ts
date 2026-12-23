@@ -1,3 +1,4 @@
+import { test } from '../../../main/fixtures';
 import { expect } from '@playwright/test';
 import { createBdd, DataTable } from 'playwright-bdd';
 import { AccountActivationPage } from '../../pages/lstrust/auth-pages';
@@ -7,7 +8,7 @@ import { readRunState, saveRunState } from '../../support/lstrust/test-data';
 import { evidence, pageObject, requireFromRun } from './common.steps';
 import { explainFailedWait } from '../../support/lstrust/dev-network';
 
-const { When, Then } = createBdd();
+const { When, Then } = createBdd(test);
 
 type Role = 'Group Admin' | 'agent' | 'second agent';
 const INVITATION: Record<Role, { emailKey: string; sentKey: string; subject: string; link: RegExp; activatedKey: string }> = {

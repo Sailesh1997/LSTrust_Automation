@@ -1,3 +1,4 @@
+import { test } from '../../../main/fixtures';
 import { expect } from '@playwright/test';
 import { createBdd, DataTable } from 'playwright-bdd';
 import { InviteAgencyPage, InvitedAgenciesPage } from '../../pages/lstrust/agency-pages';
@@ -11,7 +12,7 @@ import { waitForMessage, waitForOneTimeCode } from '../../support/lstrust/mailbo
 import { readRunState, saveRunState } from '../../support/lstrust/test-data';
 import { evidence, onlyOncePerRun, pageObject, requireFromRun, scenario } from './common.steps';
 
-const { Given, When, Then } = createBdd();
+const { Given, When, Then } = createBdd(test);
 
 const inviteAgency = () => pageObject<InviteAgencyPage>('Invite Agency Page');
 const invitedAgencies = () => pageObject<InvitedAgenciesPage>('Invited Agencies Page');
