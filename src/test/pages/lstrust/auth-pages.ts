@@ -10,6 +10,8 @@ export class LsTrustLoginPage extends BasePage {
   readonly passwordInput = this.page.getByLabel('Password', { exact: true });
   readonly signInButton = this.page.getByRole('button', { name: 'Sign In', exact: true });
   readonly signInError = this.page.getByTestId('errorMessage');
+  readonly emailError = this.fieldError('email');
+  readonly passwordError = this.fieldError('password');
 
   name(): string {
     return 'LS Trust Login Page';

@@ -22,35 +22,6 @@ function useUsersOf(feature: string): void {
   scenario.data = { ...loadDataSet(feature), ...readDataSet('sanity') };
 }
 
-// ---------- Sign-in page ----------
-
-When('a visitor opens the sign-in page', async () => {
-  await login().open();
-});
-
-When('the visitor signs in with an email address that has no account', async () => {
-  await login().signIn(scenario.data.unknownUser);
-});
-
-When('the visitor signs in with both fields empty', async () => {
-  const l = login();
-  await l.emailInput.fill('');
-  await l.passwordInput.fill('');
-  await l.signInButton.click();
-});
-
-Then('the sign-in page is still displayed', async ({ page }) => {
-  await expect(page).toHaveURL(/\/login/);
-  await expect(login().signInButton).toBeVisible();
-  await expect(shell().userMenu).toBeHidden();
-});
-
-Then('{string} is shown under the email and the password', async ({ page, $testInfo }, message: string) => {
-  await expect(login().fieldError('email')).toHaveText(message);
-  await expect(login().fieldError('password')).toHaveText(message);
-  await evidence(page, $testInfo, 'sign-in required fields');
-});
-
 // ---------- Users of this run ----------
 
 Given('the agent onboarded earlier in this run is signed in', async ({ page, $testInfo }) => {
