@@ -48,9 +48,10 @@ export class WebSteps {
     expect(this.currentPage, `Page object "${pageName}"`).toBeDefined();
   }
 
+  /** Waits up to 90 seconds: the URL often changes only after the server has saved a form. */
   @Then('the page URL contains {string}')
   async urlContains(text: string) {
-    await expect(this.page).toHaveURL(new RegExp(escape(resolveValue(text))));
+    await expect(this.page).toHaveURL(new RegExp(escape(resolveValue(text))), { timeout: 90_000 });
   }
 
   @Then('the page URL does not contain {string}')
@@ -162,14 +163,15 @@ export class WebSteps {
     await this.element(name).hover();
   }
 
+  /** Styled tick-boxes and radios often hide the real input, so it is ticked even when covered. */
   @When('{string} is checked')
   async check(name: string) {
-    await this.element(name).check();
+    await this.element(name).check({ force: true });
   }
 
   @When('{string} is unchecked')
   async uncheck(name: string) {
-    await this.element(name).uncheck();
+    await this.element(name).uncheck({ force: true });
   }
 
   @When('an empty area of the page is clicked')
@@ -239,7 +241,11 @@ export class WebSteps {
     const value = resolveValue(option);
     await this.element(name).click();
     await this.page.keyboard.type(value, { delay: 20 });
-    await this.page.getByRole('option', { name: value, exact: true }).click();
+    // Some dropdowns do not mark their options with the option role; an open menu is drawn last on the page
+    const listed = this.page.getByRole('option', { name: value, exact: true });
+    const text = this.page.getByText(value, { exact: true }).filter({ visible: true }).last();
+    await listed.or(text).first().waitFor();
+    await ((await listed.count()) ? listed.first() : text).click();
   }
 
   @When('the option at index {int} is selected from the custom dropdown {string}')
@@ -250,6 +256,36 @@ export class WebSteps {
   @When('the item {string} is clicked in the list {string}')
   async clickInList(text: string, name: string) {
     await this.element(name).filter({ hasText: resolveValue(text) }).first().click();
+  }
+
+  /** Clicks an element inside the item of a list that has the text, e.g. the menu button of one table row. */
+  @When('{string} is clicked in the item of {string} with the text {string}')
+  async clickInItem(name: string, list: string, text: string) {
+    await this.element(list).filter({ hasText: resolveValue(text) }).first().locator(this.element(name)).click();
+  }
+
+  /** Scrolls the element and every scrollable area in it to the bottom, until nothing more loads. */
+  @When('{string} is scrolled to the end')
+  async scrollToEnd(name: string) {
+    const element = this.element(name);
+    await expect(async () => {
+      const more = await element.evaluate((root) => {
+        let left = false;
+        for (const e of [root, ...Array.from(root.querySelectorAll('*'))]) {
+          if (e.scrollHeight <= e.clientHeight + 20) continue;
+          if (e.scrollTop + e.clientHeight < e.scrollHeight - 2) left = true;
+          e.scrollTop = e.scrollHeight;
+        }
+        return left;
+      });
+      expect(more, `"${name}" is scrolled to the end`).toBe(false);
+    }).toPass({ timeout: 20_000, intervals: [300] });
+  }
+
+  /** For a code entered in one box, or in a row of one-character boxes. */
+  @When('the code {string} is entered in {string}')
+  async enterCode(code: string, name: string) {
+    await this.fillCode(resolveValue(code), name);
   }
 
   /** A fixed pause. Prefer a step that checks what the page shows. */
@@ -330,6 +366,19 @@ export class WebSteps {
   @Then('{string} has the value {string}')
   async hasValue(name: string, value: string) {
     await expect(this.element(name)).toHaveValue(resolveValue(value));
+  }
+
+  /** For inputs and text areas whose value holds more than the text. */
+  @Then('{string} is contained in the value of {string}')
+  async valueContains(text: string, name: string) {
+    const value = resolveValue(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    await expect(this.element(name)).toHaveValue(new RegExp(value));
+  }
+
+  @Then('{string} is not contained in the value of {string}')
+  async valueDoesNotContain(text: string, name: string) {
+    const value = resolveValue(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    await expect(this.element(name)).not.toHaveValue(new RegExp(value));
   }
 
   @Then('the page shows the text {string}')
@@ -510,7 +559,13 @@ export class WebSteps {
   /** A 6-digit code from an email received after the scenario started. */
   @When('the code emailed to {string} is entered in {string}')
   async enterEmailedCode(address: string, name: string) {
-    await this.element(name).fill(await newCode(resolveValue(address), this.startedAt));
+    await this.fillCode(await newCode(resolveValue(address), this.startedAt), name);
+  }
+
+  private async fillCode(code: string, name: string) {
+    const boxes = this.element(name);
+    if ((await boxes.count()) <= 1) return boxes.fill(code);
+    for (let i = 0; i < code.length; i++) await boxes.nth(i).fill(code[i]);
   }
 }
 

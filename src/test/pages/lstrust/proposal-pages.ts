@@ -8,8 +8,11 @@ export class ProposalListPage extends BasePage {
   readonly createProposalButton = this.page.getByTestId('createProposal');
   readonly table = this.page.getByTestId('proposalTables');
   readonly emptyMessage = this.page.getByText('No Proposal Created by You', { exact: true });
-  readonly statusFilterChip = this.page.getByText('Status: All', { exact: true });
-  readonly agentFilterChip = this.page.getByText('Agent: Me', { exact: true });
+  readonly statusFilterChip = this.page.getByText('Status: All', { exact: true }).filter({ visible: true }).first();
+  readonly agentFilterChip = this.page.getByText('Agent: Me', { exact: true }).filter({ visible: true }).first();
+  readonly proposalRows = this.page.locator('tbody tr');
+  /** The last button of a row; use it inside one row. */
+  readonly rowActionsButton = this.page.getByRole('button').last();
 
   name(): string {
     return 'Proposal List Page';
@@ -36,6 +39,7 @@ abstract class ProposalStepPage extends BasePage {
   readonly saveAsDraftButton = this.page.getByTestId('saveAsDraft');
   readonly nextButton = this.page.getByTestId('next');
   readonly reviewMessage = this.page.getByText('Please review before continuing', { exact: true });
+  readonly prospectBanner = this.page.getByText('Prospect', { exact: true }).locator('..');
 
   /** Step page path, e.g. "employee-census"; the proposal id follows it in the URL. */
   abstract path(): string;
@@ -71,6 +75,17 @@ export class ProspectDetailsPage extends ProposalStepPage {
   readonly proposalNameInput = this.page.getByTestId('proposalName');
   readonly validUntilInput = this.page.locator('input[name="validUntil"]');
   readonly savedMessage = this.page.getByText('Prospect details saved.', { exact: true });
+  readonly addressSuggestions = this.page.getByRole('option');
+  readonly effectiveDateError = this.fieldError('effectiveDate');
+  readonly groupNameError = this.fieldError('groupName');
+  readonly cityError = this.fieldError('city');
+  readonly zipCodeError = this.fieldError('zipcode');
+  readonly eligibleEmployeeCountError = this.fieldError('eligibleEmployeeCount');
+  readonly contactFirstNameError = this.fieldError('contactFirstName');
+  readonly contactLastNameError = this.fieldError('contactLastName');
+  readonly contactEmailError = this.fieldError('contactEmail');
+  readonly proposalNameError = this.fieldError('proposalName');
+  readonly validUntilError = this.fieldError('validUntil');
 
   /** Field ids of the mandatory fields, as used by their errorAt_ message. */
   static readonly REQUIRED_FIELDS: Record<string, string> = {
@@ -107,6 +122,20 @@ export class ProposalCensusPage extends ProposalStepPage {
   readonly employeeCount = this.page.getByText(/^\d+ employees?$/).first();
   readonly allReady = this.page.getByText('All ready', { exact: true });
   readonly dialog = this.page.getByRole('dialog');
+  readonly uploadCensusOption = this.page.getByRole('radio', { name: /^Upload a census file/ });
+  readonly censusRows = this.page.locator('tbody tr');
+  readonly dialogTitle = this.dialog.getByText('Employee Information', { exact: true });
+  readonly firstNameInput = this.dialog.getByTestId('firstName');
+  readonly lastNameInput = this.dialog.getByTestId('lastName');
+  readonly dateOfBirthInput = this.dialog.locator('input[name="dob"]');
+  readonly sexDropdown = this.reactSelect('gender', this.dialog);
+  readonly zipCodeInput = this.dialog.getByTestId('zipcode');
+  readonly stateDropdown = this.reactSelect('state', this.dialog);
+  readonly spouseIncludedDropdown = this.reactSelect('spouseIncluded', this.dialog);
+  readonly spouseDateOfBirthInput = this.dialog.locator('input[name="spouseDob"]');
+  readonly spouseSexDropdown = this.reactSelect('spouseGender', this.dialog);
+  readonly childrenInput = this.dialog.getByTestId('children');
+  readonly saveEmployeeButton = this.dialog.getByRole('button', { name: 'Save', exact: true });
 
   name(): string {
     return 'Proposal Census Page';
@@ -154,6 +183,8 @@ export class PlansToQuotePage extends ProposalStepPage {
   readonly clearAllButton = this.page.getByTestId('quickPick_clearAll');
   readonly selectionSummary = this.page.getByTestId('plansSelectedSummary');
   readonly bundleRequiredMessage = this.page.getByText('Pick at least one major medical plan bundle to quote.', { exact: true });
+  readonly bundles = this.page.locator('[data-cy^="quoteBundle_"]').filter({ has: this.page.getByRole('heading') });
+  readonly bundleToggle = this.page.locator('[data-cy^="quoteBundleToggle_"]');
 
   name(): string {
     return 'Plans To Quote Page';
@@ -228,6 +259,7 @@ export class ProposalDocumentPage extends ProposalStepPage {
   readonly powerPointFile = this.page.getByRole('checkbox', { name: 'PowerPoint (editable)', exact: true });
   readonly lockNote = this.page.getByText(/Continue creates these files and saves them to this proposal version/);
   readonly coverPreview = this.page.getByTestId('previewPage_1');
+  readonly uncheckedBoxes = this.page.getByRole('checkbox', { checked: false });
 
   /** The document sections, in their default order. */
   static readonly SECTIONS = [
@@ -262,6 +294,12 @@ export class ReviewAndSendPage extends ProposalStepPage {
   readonly nothingSentYet = this.page.getByText('Nothing has been sent for this version yet.', { exact: true });
   readonly sendProposalButton = this.page.getByRole('button', { name: 'Send Proposal', exact: true });
   readonly sentHeading = this.page.getByTestId('proposalSent');
+  readonly summaryProspect = this.page.getByTestId('reviewSummary_Prospect');
+  readonly summaryEffectiveDate = this.page.getByTestId('reviewSummary_Effective Date');
+  readonly summaryValidUntil = this.page.getByTestId('reviewSummary_Valid Until');
+  readonly summaryMembersQuoted = this.page.getByTestId('reviewSummary_Members Quoted');
+  readonly summaryGroupTotal = this.page.getByTestId('reviewSummary_Major Medical Group Total');
+  readonly summaryTemplate = this.page.getByTestId('reviewSummary_Template');
 
   name(): string {
     return 'Review And Send Page';
@@ -290,6 +328,14 @@ export class ProposalDetailsPage extends BasePage {
   readonly versions = this.page.getByTestId('proposalVersions');
   readonly emailHistory = this.page.getByTestId('proposalDeliveries');
   readonly firstEmail = this.page.getByTestId('proposalDelivery_0');
+  readonly agentDetail = this.page.getByTestId('proposalDetail_Agent');
+  readonly agencyDetail = this.page.getByTestId('proposalDetail_Agency');
+  readonly proposalNumberDetail = this.page.getByTestId('proposalDetail_Proposal Number');
+  readonly prospectContactDetail = this.page.getByTestId('proposalDetail_Prospect Contact');
+  readonly effectiveDateDetail = this.page.getByTestId('proposalDetail_Effective Date');
+  readonly validUntilDetail = this.page.getByTestId('proposalDetail_Valid Until');
+  readonly membersQuotedDetail = this.page.getByTestId('proposalDetail_Members Quoted');
+  readonly lowestMonthlyTotalDetail = this.page.getByTestId('proposalDetail_Lowest Monthly Total');
 
   name(): string {
     return 'Proposal Details Page';

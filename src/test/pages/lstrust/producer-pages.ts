@@ -9,6 +9,9 @@ export class AgentRecordPage extends BasePage {
   readonly alternatePhone = this.page.getByTestId('mobilePhoneAlternate');
   readonly lineOfBusiness = this.page.getByTestId('lineOfBusiness');
   readonly table = this.page.getByTestId('tableCard');
+  readonly tableRows = this.page.getByTestId('tableCard').getByRole('row');
+  readonly documentsTab = this.page.getByRole('navigation').getByRole('button', { name: 'Documents', exact: true });
+  readonly emailsTab = this.page.getByRole('navigation').getByRole('button', { name: 'Emails', exact: true });
 
   name(): string {
     return 'Agent Record Page';
@@ -41,6 +44,16 @@ export class ProducersPage extends BasePage {
   readonly agentNpnFilter = this.page.getByPlaceholder('Agent NPN', { exact: true });
   readonly agentsTable = this.page.getByTestId('tableCard');
   readonly firstAgentName = this.page.getByTestId('allAgentsQueue_agentName_0');
+  readonly listSelector = this.page.getByText('All Agents', { exact: true }).first();
+  readonly listOptions = this.page.locator('[id*="-option-"]');
+  readonly resultsCount = this.page.getByText(/Displaying\s.*\sresults/).first();
+  readonly tableHeader = this.page.getByTestId('tableCard').locator('thead');
+  readonly firstRow = this.page.locator('tbody tr').first();
+  readonly firstRowActionButton = this.page.locator('[data-cy^="action_"]').first();
+  readonly menuItems = this.page.getByRole('menuitem');
+  readonly npnFilterChip = this.page.getByText(/Agent NPN:/).first();
+  readonly agentRows = this.page.locator('tbody tr');
+  readonly firstAgentLink = this.page.locator('tbody tr').first().getByRole('link').first();
 
   name(): string {
     return 'Producers Page';
@@ -120,6 +133,37 @@ export class AgentInformationPage extends BasePage {
   readonly lineOfBusinessIndividual = this.page.getByRole('checkbox', { name: 'Individual', exact: true });
   readonly saveAndSendButton = this.page.getByRole('button', { name: 'Save and Send Invitation to Onboard', exact: true });
   readonly nextButton = this.page.getByRole('button', { name: 'Next', exact: true });
+  readonly agentLogoFileInput = this.page.getByTestId('agentLogo').locator('input[type="file"]');
+  readonly fieldErrors = this.page.getByTestId(/^errorAt_/);
+  readonly npnRequiredMarker = this.requiredMarker('npn').first();
+  readonly firstNameRequiredMarker = this.requiredMarker('firstName').first();
+  readonly middleNameRequiredMarker = this.requiredMarker('middleName');
+  readonly lastNameRequiredMarker = this.requiredMarker('lastName').first();
+  readonly dateOfBirthRequiredMarker = this.requiredMarker('dob').first();
+  readonly emailRequiredMarker = this.requiredMarker('emailId').first();
+  readonly mobilePhoneRequiredMarker = this.requiredMarker('businessPhone');
+  readonly alternatePhoneRequiredMarker = this.requiredMarker('alternatePhone');
+  readonly websiteSuffixRequiredMarker = this.requiredMarker('slug').first();
+  readonly addressRequiredMarker = this.requiredMarker('addressLine1').first();
+  readonly cityRequiredMarker = this.requiredMarker('city').first();
+  readonly stateRequiredMarker = this.requiredMarker('state').first();
+  readonly zipCodeRequiredMarker = this.requiredMarker('zipCode').first();
+  readonly npnError = this.fieldError('npn');
+  readonly firstNameError = this.fieldError('firstName');
+  readonly lastNameError = this.fieldError('lastName');
+  readonly dateOfBirthError = this.fieldError('dob');
+  readonly emailError = this.fieldError('emailId');
+  readonly mobilePhoneError = this.fieldError('businessPhone');
+  readonly websiteSuffixError = this.fieldError('slug');
+  readonly cityError = this.fieldError('city');
+  readonly zipCodeError = this.fieldError('zipCode');
+  readonly mailCityError = this.fieldError('mailCity');
+  readonly mailZipCodeError = this.fieldError('mailZipCode');
+  /** The fixed hues; the first option of the list is the current colour. */
+  readonly hueOptions = this.page.getByRole('listbox', { name: 'Hue options' }).locator('[role="option"]:not(:first-child)');
+  readonly firstHueOption = this.hueOptions.and(this.page.getByRole('option', { name: 'Hue 0 degrees', exact: true }));
+  readonly lastHueOption = this.hueOptions.and(this.page.getByRole('option', { name: 'Hue 345 degrees', exact: true }));
+  readonly blueHueOption = this.hueOptions.and(this.page.getByRole('option', { name: 'Hue 210 degrees', exact: true }));
 
   name(): string {
     return 'Agent Information Page';
@@ -195,7 +239,19 @@ export class AgentLicensePage extends AgentStep {
   readonly eoEffectiveDateInput = this.page.locator('input[name="eoEffectiveDate"]');
   readonly eoExpirationDateInput = this.page.locator('input[name="eoExpirationDate"]');
   readonly eoDocumentsUpload = this.page.getByTestId('files').last();
+  readonly eoDocumentsFileInput = this.page.getByTestId('files').last().locator('input[type="file"]');
+  readonly eoCarrierNameLabel = this.page.getByText('E&O Carrier Name', { exact: true });
+  readonly licenseTableHeader = this.page.getByTestId('licenseInformationTable_thead');
+  readonly errorMessage = this.page.getByTestId('errorMessage');
+  readonly eoCarrierNameError = this.fieldError('eoCarrierName');
+  readonly eoPolicyNumberError = this.fieldError('eoPolicyNumber');
+  readonly policyholderError = this.fieldError('policyHolderName');
+  readonly eoEffectiveDateError = this.fieldError('eoEffectiveDate');
+  readonly eoExpirationDateError = this.fieldError('eoExpirationDate');
   readonly licenseDialog = this.page.getByTestId('modalForm');
+  readonly licenseDialogTitle = this.page.getByTestId('modalForm').getByText('Add License', { exact: true });
+  readonly licenseNumberLabel = this.page.getByTestId('modalForm').getByText('License Number', { exact: true });
+  readonly leaveWarning = this.page.getByText('If you leave now, you will lose your unsaved changes. Are you sure you wish to continue?', { exact: true });
   readonly residentRadio = this.page.getByTestId('modalForm').getByRole('radio', { name: 'Resident', exact: true });
   readonly nonResidentRadio = this.page.getByTestId('modalForm').getByRole('radio', { name: 'Non-Resident', exact: true });
   readonly licenseEntitySelect = this.reactSelect('licenseEntity', this.page.getByTestId('modalForm'));
@@ -253,6 +309,14 @@ export class AgentAgencyPage extends AgentStep {
   readonly w9Section = this.page.getByTestId('w9InformationSection');
   readonly w9Manual = this.page.locator('label[for="w9InformationMethod_manual"]');
   readonly w9Upload = this.page.getByTestId('producerW9Documents');
+  readonly w9FileInput = this.page.getByTestId('producerW9Documents').locator('input[type="file"]');
+  readonly agencyLogoFileInput = this.page.getByTestId('agencyLogo').locator('input[type="file"]');
+  readonly agencyLogoArea = this.page.getByTestId('agencyLogo').locator('xpath=..');
+  readonly w9Row = this.page.getByRole('row', { name: 'w9-form' });
+  readonly agencyNameError = this.fieldError('agencyName');
+  readonly adminFirstNameError = this.fieldError('contactFirstName');
+  readonly adminLastNameError = this.fieldError('contactLastName');
+  readonly adminEmailError = this.fieldError('contactEmail');
 
   name(): string {
     return 'Agent Agency Information Page';
@@ -276,6 +340,19 @@ export class AgentAgencyPage extends AgentStep {
 @webPage
 export class AgentBackgroundPage extends AgentStep {
   readonly requiredMessages = this.page.getByText('Required', { exact: true }).filter({ visible: true });
+  readonly lastRequiredMessage = this.requiredMessages.nth(4);
+  readonly question1NoAnswer = this.page.locator('label[for="answer_1_no"]');
+  readonly question2NoAnswer = this.page.locator('label[for="answer_2_no"]');
+  readonly question3NoAnswer = this.page.locator('label[for="answer_3_no"]');
+  readonly question4NoAnswer = this.page.locator('label[for="answer_4_no"]');
+  readonly question5NoAnswer = this.page.locator('label[for="answer_5_no"]');
+  readonly question1No = this.page.locator('#answer_1_no');
+  readonly question2No = this.page.locator('#answer_2_no');
+  readonly question3No = this.page.locator('#answer_3_no');
+  readonly question4No = this.page.locator('#answer_4_no');
+  readonly question5No = this.page.locator('#answer_5_no');
+  readonly saveAndExitButton = this.page.getByRole('button', { name: 'Save and Exit', exact: true });
+  readonly saveAndSendButton = this.page.getByRole('button', { name: 'Save and Send Invitation to Onboard', exact: true });
 
   name(): string {
     return 'Agent Background Page';
@@ -303,6 +380,12 @@ export class AgentTermsPage extends AgentStep {
   readonly submitButton = this.page.getByRole('button', { name: 'Submit', exact: true });
   readonly documentsDialog = this.page.getByRole('dialog');
   readonly doneReviewingButton = this.page.getByRole('button', { name: 'Done / Return to List', exact: true });
+  readonly documentButtons = this.page.getByRole('dialog').getByRole('button');
+  readonly reviewedBadges = this.page.getByText('Reviewed', { exact: true });
+  readonly acknowledgement1 = this.page.locator('label[for="acknowledgeAndAgree_1"]');
+  readonly acknowledgement2 = this.page.locator('label[for="acknowledgeAndAgree_2"]');
+  readonly acknowledgement3 = this.page.locator('label[for="acknowledgeAndAgree_3"]');
+  readonly signatureError = this.fieldError('typedSignatureName');
 
   name(): string {
     return 'Agent Terms and Conditions Page';

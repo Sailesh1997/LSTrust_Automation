@@ -101,6 +101,7 @@ export class AccountActivationPage extends BasePage {
   readonly codeExpiryText = this.page.getByText(/^Code expires in \d{2}:\d{2}$/);
   readonly codeUserFriendlyError = this.page.getByText(/invalid|incorrect|expired|does not match|try again/i);
   readonly codeTechnicalError = this.page.getByText(/GraphQL error|BACKEND_EXCEPTION|traceId/);
+  readonly wrongCodeMessage = this.page.getByText(/invalid|incorrect|expired|does not match|try again/i).first();
   readonly passwordHeading = this.page.getByText('Create Your Password', { exact: true });
   readonly passwordIntro = this.page.getByText('Choose a strong password to secure your L&S Trust account.', { exact: true });
   readonly newPasswordInput = this.page.getByTestId('password');

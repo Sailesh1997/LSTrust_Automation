@@ -4,6 +4,7 @@ import { runDataValue, runId } from './run-data';
  * Placeholders that can be used in any step value:
  *   {RUN}                 run id, e.g. 261224-013000 (unique values per run)
  *   {RUN_DIGITS}          8 digits unique to the run, for numeric fields; {RUN_DIGITS:4} is the last 4
+ *   {RUN_LETTERS}         the same 8 digits as letters (0 is a), for fields that take only letters
  *   {DATE+n} / {DATE-n}   today plus or minus n days, MM/DD/YYYY
  *   {FIRST_OF_MONTH+n}    1st of the month n months ahead
  *   {MID_OF_MONTH+n}      15th of the month n months ahead
@@ -14,6 +15,7 @@ import { runDataValue, runId } from './run-data';
  *   {ENV:NAME}            environment variable NAME
  *   {EMAIL:tag}           address tag of the test mailbox: name+tag@domain (TEST_MAILBOX)
  *   {data:key}            value stored earlier in the run; a stored date can have a format: {data:key|MMM D, YYYY}
+ *   {data:key+n}          a stored date plus n days, e.g. {data:startDate+30|MM/DD/YYYY}
  */
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -65,6 +67,7 @@ export function resolveValue(value: string): string {
   return projectResolver(value)
     .replace(/\{RUN\}/g, runId())
     .replace(/\{RUN_DIGITS(?::(\d))?\}/g, (_m, n) => (n ? runDigits().slice(-Number(n)) : runDigits()))
+    .replace(/\{RUN_LETTERS\}/g, () => runDigits().replace(/\d/g, (c) => String.fromCharCode(97 + Number(c))))
     .replace(/\{DATE([+-])(\d+)(?:\|([^}]+))?\}/g, (_m, sign, n, format) => {
       const d = new Date();
       d.setDate(d.getDate() + (sign === '-' ? -1 : 1) * Number(n));
@@ -76,9 +79,12 @@ export function resolveValue(value: string): string {
     .replace(/\{YEAR([+-]\d+)?\}/g, (_m, n) => String(new Date().getFullYear() + Number(n ?? 0)))
     .replace(/\{ENV:([A-Za-z0-9_]+)\}/g, (_m, name) => process.env[name] ?? '')
     .replace(/\{EMAIL:([^}]+)\}/g, (_m, tag) => mailboxAddress(tag))
-    .replace(/\{data:([^}|]+)(?:\|([^}]+))?\}/g, (_m, key, format) => {
+    .replace(/\{data:([^}|+]+)(?:\+(\d+))?(?:\|([^}]+))?\}/g, (_m, key, days, format) => {
       const value = runDataValue(key);
       if (value === undefined) throw new Error(`Nothing was stored as "${key}" earlier in this run (RUN_ID=${runId()})`);
-      return format ? formatDate(parseDate(value), format) : value;
+      if (!days && !format) return value;
+      const d = parseDate(value);
+      d.setDate(d.getDate() + Number(days ?? 0));
+      return formatDate(d, format);
     });
 }
