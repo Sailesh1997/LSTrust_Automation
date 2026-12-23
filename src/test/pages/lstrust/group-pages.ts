@@ -158,6 +158,13 @@ export class GroupAccountPage extends BasePage {
   readonly addMembersFromFileButton = this.page.getByRole('button', { name: 'Add Members from Census File', exact: true });
   readonly senderEmailSetup = this.page.getByTestId('senderEmailSetup');
   readonly useMyEmailButton = this.page.getByTestId('useMyEmail');
+  readonly senderNameInput = this.senderEmailSetup.getByRole('textbox', { name: 'Sender name (optional)' });
+  readonly accountDetailsTab = this.page.getByRole('navigation').getByRole('button', { name: 'Account Details', exact: true });
+  readonly membersTab = this.page.getByRole('navigation').getByRole('button', { name: 'Members', exact: true });
+  readonly emailsTab = this.page.getByRole('navigation').getByRole('button', { name: 'Emails', exact: true });
+  readonly emailSettingsTab = this.page.getByRole('navigation').getByRole('button', { name: 'Email Settings', exact: true });
+  readonly tableRows = this.page.getByTestId('tableCard').locator('tbody tr');
+  readonly myAccountLink = this.page.getByTestId('myAccount');
 
   name(): string {
     return 'Group Account Page';

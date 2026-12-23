@@ -1008,3 +1008,8 @@ Then('each of these old set-up links opens the Hybrid set-up on its step:', asyn
     await evidence(page, $testInfo, `old link ${oldPage}`);
   }
 });
+
+Given('the Hybrid set-up of this run is complete', async ({ $testInfo }) => {
+  requireFromRun($testInfo, 'groupId', 'Creating the Hybrid group');
+  requireFromRun($testInfo, 'setupCompleted', 'Completing the Hybrid set-up');
+});

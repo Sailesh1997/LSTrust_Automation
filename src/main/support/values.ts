@@ -3,7 +3,7 @@ import { runDataValue, runId } from './run-data';
 /**
  * Placeholders that can be used in any step value:
  *   {RUN}                 run id, e.g. 261224-013000 (unique values per run)
- *   {RUN_DIGITS}          8 digits unique to the run, for numeric fields
+ *   {RUN_DIGITS}          8 digits unique to the run, for numeric fields; {RUN_DIGITS:4} is the last 4
  *   {DATE+n} / {DATE-n}   today plus or minus n days, MM/DD/YYYY
  *   {FIRST_OF_MONTH+n}    1st of the month n months ahead
  *   {MID_OF_MONTH+n}      15th of the month n months ahead
@@ -13,7 +13,7 @@ import { runDataValue, runId } from './run-data';
  *   (YYYY, MMMM, MMM, MM, M, DD, D). Day 0 is the last day of the month before: {DAY0_OF_MONTH+1}
  *   {ENV:NAME}            environment variable NAME
  *   {EMAIL:tag}           address tag of the test mailbox: name+tag@domain (TEST_MAILBOX)
- *   {data:key}            value stored earlier in the run
+ *   {data:key}            value stored earlier in the run; a stored date can have a format: {data:key|MMM D, YYYY}
  */
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -26,6 +26,14 @@ function formatDate(d: Date, format = 'MM/DD/YYYY'): string {
     MM: pad(d.getMonth() + 1), M: String(d.getMonth() + 1), DD: pad(d.getDate()), D: String(d.getDate()),
   };
   return format.replace(/YYYY|MMMM|MMM|MM|M|DD|D/g, (token) => parts[token]);
+}
+
+/** A stored date: MM/DD/YYYY or an ISO time. */
+function parseDate(value: string): Date {
+  const m = value.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  const d = m ? new Date(Number(m[3]), Number(m[1]) - 1, Number(m[2])) : new Date(value);
+  if (isNaN(d.getTime())) throw new Error(`"${value}" is not a date`);
+  return d;
 }
 
 const monthDay = (months: number, day: number) => new Date(new Date().getFullYear(), new Date().getMonth() + months, day);
@@ -56,7 +64,7 @@ export function setValueResolver(resolver: (value: string) => string): void {
 export function resolveValue(value: string): string {
   return projectResolver(value)
     .replace(/\{RUN\}/g, runId())
-    .replace(/\{RUN_DIGITS\}/g, runDigits())
+    .replace(/\{RUN_DIGITS(?::(\d))?\}/g, (_m, n) => (n ? runDigits().slice(-Number(n)) : runDigits()))
     .replace(/\{DATE([+-])(\d+)(?:\|([^}]+))?\}/g, (_m, sign, n, format) => {
       const d = new Date();
       d.setDate(d.getDate() + (sign === '-' ? -1 : 1) * Number(n));
@@ -68,9 +76,9 @@ export function resolveValue(value: string): string {
     .replace(/\{YEAR([+-]\d+)?\}/g, (_m, n) => String(new Date().getFullYear() + Number(n ?? 0)))
     .replace(/\{ENV:([A-Za-z0-9_]+)\}/g, (_m, name) => process.env[name] ?? '')
     .replace(/\{EMAIL:([^}]+)\}/g, (_m, tag) => mailboxAddress(tag))
-    .replace(/\{data:([^}]+)\}/g, (_m, key) => {
+    .replace(/\{data:([^}|]+)(?:\|([^}]+))?\}/g, (_m, key, format) => {
       const value = runDataValue(key);
       if (value === undefined) throw new Error(`Nothing was stored as "${key}" earlier in this run (RUN_ID=${runId()})`);
-      return value;
+      return format ? formatDate(parseDate(value), format) : value;
     });
 }

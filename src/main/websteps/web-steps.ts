@@ -305,6 +305,23 @@ export class WebSteps {
     await expect(this.element(name)).not.toContainText(resolveValue(text));
   }
 
+  @Then('{string} is editable')
+  async editable(name: string) {
+    await expect(this.element(name)).toBeEditable();
+  }
+
+  /** For lists and tables: the element matches every row; the row is found by a text in it. */
+  @Then('the item of {string} with the text {string} contains {string}')
+  async itemContains(name: string, rowText: string, text: string) {
+    await expect(this.element(name).filter({ hasText: resolveValue(rowText) })).toContainText(resolveValue(text));
+  }
+
+  /** Counts from 1, in page order. */
+  @Then('item {int} of {string} contains {string}')
+  async nthContains(index: number, name: string, text: string) {
+    await expect(this.element(name).nth(index - 1)).toContainText(resolveValue(text));
+  }
+
   @Then('{string} contains a number')
   async containsNumber(name: string) {
     await expect(this.element(name)).toHaveText(/\d/);
@@ -317,7 +334,7 @@ export class WebSteps {
 
   @Then('the page shows the text {string}')
   async pageShows(text: string) {
-    await expect(this.page.getByText(resolveValue(text), { exact: true }).first()).toBeVisible();
+    await expect(this.page.getByText(resolveValue(text), { exact: true }).filter({ visible: true }).first()).toBeVisible();
   }
 
   @Then('the page does not show the text {string}')
@@ -367,7 +384,7 @@ export class WebSteps {
   /** Column: text */
   @Then('the page shows these texts:')
   async pageShowsTexts(table: DataTable) {
-    for (const row of table.hashes()) await expect.soft(this.page.getByText(resolveValue(row.text), { exact: true }).first(), row.text).toBeVisible();
+    for (const row of table.hashes()) await expect.soft(this.page.getByText(resolveValue(row.text), { exact: true }).filter({ visible: true }).first(), row.text).toBeVisible();
   }
 
   @Then('a screenshot {string} is attached')
@@ -390,6 +407,15 @@ export class WebSteps {
   @When('the attribute {string} of {string} is stored as {string}')
   async storeAttribute(attribute: string, name: string, key: string) {
     saveRunData(key, (await this.element(name).getAttribute(attribute)) ?? '');
+  }
+
+  /** Stores the part of the text that matches a regular expression, e.g. "W[0-9]+". */
+  @When('the part of the text of {string} matching {string} is stored as {string}')
+  async storeMatch(name: string, pattern: string, key: string) {
+    const text = (await this.element(name).textContent()) ?? '';
+    const match = text.match(new RegExp(pattern));
+    expect(match, `"${text}" matches ${pattern}`).not.toBeNull();
+    saveRunData(key, match![0]);
   }
 
   @When('the last part of the page URL is stored as {string}')
