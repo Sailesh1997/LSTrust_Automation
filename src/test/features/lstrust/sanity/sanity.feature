@@ -10,19 +10,19 @@ Feature: Sanity - every user can sign in and reach their part of the portal
 
   @smoke @visitor
   Scenario: The sign-in page refuses an unknown user and empty fields
-    Given web browser is opened at "/login"
-    And web browser is landed on the "LS Trust Login Page"
-    When "{MAILBOX:nobody{RUN}}" is entered in "Email Input"
-    And "Wrong-{RUN}" is entered in "Password Input"
-    And "Sign In Button" is clicked
-    Then "Incorrect username or password." is displayed at "Sign In Error"
+    Given the browser opens "/login"
+    And the browser is on the "LS Trust Login Page"
+    When "{MAILBOX:nobody{RUN}}" is entered in "EMAIL INPUT"
+    And "Wrong-{RUN}" is entered in "PASSWORD INPUT"
+    And "SIGN IN BUTTON" is clicked
+    Then "Incorrect username or password." is displayed in "SIGN IN ERROR"
     And the page URL contains "/login"
-    When "" is entered in "Email Input"
-    And "" is entered in "Password Input"
-    And "Sign In Button" is clicked
-    Then "Required" is displayed at "Email Error"
-    And "Required" is displayed at "Password Error"
-    And "Sign In Button" is visible
+    When "" is entered in "EMAIL INPUT"
+    And "" is entered in "PASSWORD INPUT"
+    And "SIGN IN BUTTON" is clicked
+    Then "Required" is displayed in "EMAIL ERROR"
+    And "Required" is displayed in "PASSWORD ERROR"
+    And "SIGN IN BUTTON" is visible
     And the page URL contains "/login"
 
   # ---------- Portal Admin ----------

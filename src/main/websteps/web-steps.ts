@@ -1,7 +1,7 @@
 /**
- * Generic web steps for any project built on playwright-bdd and PageRegistry.
- * Elements are named by the locator properties of the current page object, e.g. "addAgentButton"
- * or the readable "Add Agent Button". Load this file in the steps glob of the BDD config.
+ * Generic web steps for any project built on playwright-bdd.
+ * A project adds feature files and page objects (decorated with @webPage); each page object lists
+ * its elements by name in elements(), e.g. "SIGN IN BUTTON", and the steps below use those names.
  */
 
 import { createBdd, DataTable } from 'playwright-bdd';
@@ -21,216 +21,213 @@ let currentPage: AbstractPage | undefined;
 let testData: Record<string, string> = {};
 let resolveValue: (value: string) => string = (value) => value;
 
-/** Lets a project expand its own placeholders (e.g. {RUN} or {DATE+1}) in step values. */
+/** Lets a project replace its own placeholders (e.g. {RUN}) in the values of the steps. */
 export function setValueResolver(resolver: (value: string) => string): void {
   resolveValue = resolver;
 }
 
-/** Value stored by an earlier step of the scenario. */
+/** Locator of an element of the current page object. */
+export function element(name: string): Locator {
+  if (!currentPage) throw new Error('No page object selected: use \'the browser is on the "<Page Name>"\' first');
+  const locator = currentPage.elements().get(name);
+  if (!locator) throw new Error(`"${name}" is not an element of "${currentPage.name()}"`);
+  return locator;
+}
+
+/** Value stored earlier in the scenario. */
 export function readTestData(key: string): string {
-  if (!(key in testData)) throw new Error(`No test data stored under the key "${key}"`);
+  if (!(key in testData)) throw new Error(`No test data is stored as "${key}"`);
   return testData[key];
 }
 
-const normalize = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
-const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-/** Locator of the named element on the current page object. */
-export function element(name: string): Locator {
-  if (!currentPage) throw new Error('No current page: start with \'web browser is landed on the "<Page Name>"\'');
-  const elements = currentPage.elements();
-  const found = elements.get(name) ?? [...elements].find(([key]) => normalize(key) === normalize(name))?.[1];
-  if (!found) throw new Error(`"${name}" is not an element of "${currentPage.name()}". Elements: ${[...elements.keys()].join(', ')}`);
-  return found;
-}
-
-/** Fresh state and page objects for every scenario. */
+/** Page objects and test data are fresh in every scenario. */
 Before(async ({ page }) => {
   currentPage = undefined;
   testData = {};
   await PageRegistry.init(page, path.resolve(process.cwd(), PAGES_DIR));
 });
 
-// ---------- Navigation ----------
+// ---------- Browser and pages ----------
 
-Given('web browser is landed on the {string}', async ({}, pageName: string) => {
-  currentPage = PageRegistry.getPageByName(pageName);
-  expect(currentPage, `Page object "${pageName}" is registered`).toBeDefined();
-});
-
-Given('web browser is opened at {string}', async ({ page }, url: string) => {
+Given('the browser opens {string}', async ({ page }, url: string) => {
   await page.goto(resolveValue(url));
 });
 
-Then('the page URL contains {string}', async ({ page }, text: string) => {
-  await expect(page).toHaveURL(new RegExp(escapeRegExp(resolveValue(text))));
+Given('the browser is on the {string}', async ({}, pageName: string) => {
+  currentPage = PageRegistry.getPageByName(pageName);
+  expect(currentPage, `Page object "${pageName}"`).toBeDefined();
 });
 
-When('browser is refreshed current page', async ({ page }) => {
+Then('the page URL contains {string}', async ({ page }, text: string) => {
+  await expect(page).toHaveURL(new RegExp(resolveValue(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+});
+
+When('the page is refreshed', async ({ page }) => {
   await page.reload();
 });
 
-Then('browser is navigated to previous page', async ({ page }) => {
+When('the browser goes back to the previous page', async ({ page }) => {
   await page.goBack();
 });
 
 // ---------- Actions ----------
 
-When('{string} is clicked', async ({}, fieldName: string) => {
-  await element(fieldName).click();
+When('{string} is clicked', async ({}, name: string) => {
+  await element(name).click();
 });
 
-When('{string} is hovered', async ({}, fieldName: string) => {
-  await element(fieldName).hover();
+When('{string} is hovered over', async ({}, name: string) => {
+  await element(name).hover();
 });
 
-When('the {string} is checked', async ({}, fieldName: string) => {
-  await element(fieldName).check();
+When('{string} is checked', async ({}, name: string) => {
+  await element(name).check();
 });
 
-When('click outside of element', async ({ page }) => {
+When('an empty area of the page is clicked', async ({ page }) => {
   await page.mouse.click(10, 10);
 });
 
-When('{string} is entered in {string}', async ({}, text: string, fieldName: string) => {
-  await element(fieldName).fill(resolveValue(text));
+When('{string} is entered in {string}', async ({}, text: string, name: string) => {
+  await element(name).fill(resolveValue(text));
 });
 
-When('{string} is read by environment key {string} and entered in {string}', async ({}, _label: string, envKey: string, fieldName: string) => {
-  await element(fieldName).fill(process.env[envKey] ?? '');
+When('the environment variable {string} is entered in {string}', async ({}, variable: string, name: string) => {
+  await element(name).fill(process.env[variable] ?? '');
 });
 
-When('{string} is read by test data key {string} and entered in {string}', async ({}, _label: string, key: string, fieldName: string) => {
-  await element(fieldName).fill(readTestData(key));
+When('the test data value {string} is entered in {string}', async ({}, key: string, name: string) => {
+  await element(name).fill(readTestData(key));
 });
 
-When('{string} is selected from dropdown {string}', async ({}, option: string, fieldName: string) => {
-  await element(fieldName).selectOption(resolveValue(option));
+When('{string} is selected from the dropdown {string}', async ({}, option: string, name: string) => {
+  await element(name).selectOption(resolveValue(option));
 });
 
-When('{string} is read by environment key {string} and selected from dropdown {string}', async ({}, _label: string, envKey: string, fieldName: string) => {
-  const value = process.env[envKey];
-  if (!value) throw new Error(`Environment variable ${envKey} is not set`);
-  await element(fieldName).selectOption(value);
+When('the environment variable {string} is selected from the dropdown {string}', async ({}, variable: string, name: string) => {
+  await element(name).selectOption(process.env[variable] ?? '');
 });
 
-When('{string} is selected from custom dropdown {string}', async ({}, option: string, fieldName: string) => {
-  await element(fieldName).filter({ hasText: new RegExp(`^\\s*${escapeRegExp(resolveValue(option))}\\s*$`) }).click();
+/** For dropdowns that are not a <select>: the element is the list of options. */
+When('{string} is selected from the custom dropdown {string}', async ({}, option: string, name: string) => {
+  await element(name).getByText(resolveValue(option), { exact: true }).click();
 });
 
-When('index {int} is selected from custom dropdown {string}', async ({}, index: number, fieldName: string) => {
-  await element(fieldName).nth(index).click();
+When('the option at index {int} is selected from the custom dropdown {string}', async ({}, index: number, name: string) => {
+  await element(name).nth(index).click();
 });
 
-When('{string} is read by test data key {string} and selected from dropdown {string}', async ({}, _label: string, key: string, fieldName: string) => {
-  await element(fieldName).filter({ hasText: readTestData(key) }).click();
+When('the test data value {string} is selected from the custom dropdown {string}', async ({}, key: string, name: string) => {
+  await element(name).getByText(readTestData(key), { exact: true }).click();
 });
 
-Then('{string} from test data key {string} is clicked from list {string}', async ({}, _label: string, key: string, listField: string) => {
-  await element(listField).filter({ hasText: readTestData(key) }).click();
+When('the item with the test data value {string} is clicked in the list {string}', async ({}, key: string, name: string) => {
+  await element(name).filter({ hasText: readTestData(key) }).click();
 });
 
-When('date at index {int} is selected from {string}', async ({}, index: number, fieldName: string) => {
-  await element(fieldName).nth(index).click();
+When('the date at index {int} is selected in {string}', async ({}, index: number, name: string) => {
+  await element(name).nth(index).click();
 });
 
-/** Explicit pause; prefer a check on what the page shows. */
-When('wait for {int} seconds {string}', async ({ page }, seconds: number, _reason: string) => {
+/** A fixed pause. Prefer a step that checks what the page shows. */
+When('the test waits {int} seconds for {string}', async ({ page }, seconds: number, _reason: string) => {
   await page.waitForTimeout(seconds * 1000);
 });
 
 // ---------- Checks ----------
 
-Then('{string} is visible', async ({}, fieldName: string) => {
-  await expect(element(fieldName)).toBeVisible();
+Then('{string} is visible', async ({}, name: string) => {
+  await expect(element(name)).toBeVisible();
 });
 
-Then('{string} is not visible', async ({}, fieldName: string) => {
-  await expect(element(fieldName)).not.toBeVisible();
+Then('{string} is not visible', async ({}, name: string) => {
+  await expect(element(name)).toBeHidden();
 });
 
-Then('{string} is enabled', async ({}, fieldName: string) => {
-  await expect(element(fieldName)).toBeEnabled();
+Then('{string} is enabled', async ({}, name: string) => {
+  await expect(element(name)).toBeEnabled();
 });
 
-Given('{string} is disabled', async ({}, fieldName: string) => {
-  await expect(element(fieldName)).toBeDisabled();
+Then('{string} is disabled', async ({}, name: string) => {
+  await expect(element(name)).toBeDisabled();
 });
 
-Given('{string} is marked as selected', async ({}, fieldName: string) => {
-  await expect(element(fieldName)).toBeChecked();
+Then('{string} is marked as selected', async ({}, name: string) => {
+  await expect(element(name)).toBeChecked();
 });
 
-Given('{string} is marked as deselected', async ({}, fieldName: string) => {
-  await expect(element(fieldName)).not.toBeChecked();
+Then('{string} is marked as deselected', async ({}, name: string) => {
+  await expect(element(name)).not.toBeChecked();
 });
 
-Then('{string} is displayed at {string}', async ({}, text: string, fieldName: string) => {
-  await expect(element(fieldName)).toHaveText(resolveValue(text));
+Then('{string} is displayed in {string}', async ({}, text: string, name: string) => {
+  await expect(element(name)).toHaveText(resolveValue(text));
 });
 
-Then('{string} is contained in the text of {string}', async ({}, text: string, fieldName: string) => {
-  await expect(element(fieldName)).toContainText(resolveValue(text));
+Then('{string} is contained in the text of {string}', async ({}, text: string, name: string) => {
+  await expect(element(name)).toContainText(resolveValue(text));
 });
 
-Then('{int} is the size of {string}', async ({}, count: number, fieldName: string) => {
-  await expect(element(fieldName)).toHaveCount(count);
+Then('the number of {string} is {int}', async ({}, name: string, count: number) => {
+  await expect(element(name)).toHaveCount(count);
 });
 
-When('the {string} has {string} attribute set to {string}', async ({}, fieldName: string, attr: string, value: string) => {
-  await expect(element(fieldName)).toHaveAttribute(attr, resolveValue(value));
+Then('{string} has the attribute {string} set to {string}', async ({}, name: string, attribute: string, value: string) => {
+  await expect(element(name)).toHaveAttribute(attribute, resolveValue(value));
 });
 
-Then('{string} has CSS property {string} with value {string}', async ({}, fieldName: string, property: string, value: string) => {
-  await expect(element(fieldName)).toHaveCSS(property, value);
+Then('{string} has the CSS property {string} set to {string}', async ({}, name: string, property: string, value: string) => {
+  await expect(element(name)).toHaveCSS(property, value);
 });
 
-/** Table columns: text | element */
-Then('following text contains at respective elements:', async ({}, table: DataTable) => {
-  for (const row of table.hashes()) await expect(element(row.element), `Text of "${row.element}"`).toContainText(resolveValue(row.text));
+/** Columns: element | text */
+Then('each element displays its text:', async ({}, table: DataTable) => {
+  for (const row of table.hashes()) await expect(element(row.element)).toHaveText(resolveValue(row.text));
 });
 
-/** Table columns: text */
-Then('following text are displayed at {string}:', async ({}, fieldName: string, table: DataTable) => {
-  for (const row of table.hashes()) await expect(element(fieldName)).toContainText(resolveValue(row.text));
+/** Columns: element | text */
+Then('each element contains its text:', async ({}, table: DataTable) => {
+  for (const row of table.hashes()) await expect(element(row.element)).toContainText(resolveValue(row.text));
 });
 
-/** Table rows: element name | expected text (no header) */
-Then('following elements with respective texts are present:', async ({}, table: DataTable) => {
-  for (const [fieldName, text] of table.raw()) await expect(element(fieldName), `Text of "${fieldName}"`).toHaveText(resolveValue(text));
+/** Column: text */
+Then('the following texts are displayed in {string}:', async ({}, name: string, table: DataTable) => {
+  for (const row of table.hashes()) await expect(element(name)).toContainText(resolveValue(row.text));
 });
 
 // ---------- Test data ----------
 
-When('the {string} attribute of {string} is stored in test data key {string}', async ({}, attr: string, fieldName: string, key: string) => {
-  testData[key] = (await element(fieldName).getAttribute(attr)) ?? '';
+When('the text of {string} is stored as {string}', async ({}, name: string, key: string) => {
+  testData[key] = ((await element(name).textContent()) ?? '').trim();
 });
 
-When('text is read from {string} and stored into test data key {string}', async ({}, fieldName: string, key: string) => {
-  testData[key] = ((await element(fieldName).textContent()) ?? '').trim();
+When('the attribute {string} of {string} is stored as {string}', async ({}, attribute: string, name: string, key: string) => {
+  testData[key] = (await element(name).getAttribute(attribute)) ?? '';
 });
 
-Then('{string} is read from the test data using the key {string} and verified with the text at element {string}', async ({}, _label: string, key: string, fieldName: string) => {
-  await expect(element(fieldName)).toContainText(readTestData(key));
+Then('{string} contains the test data value {string}', async ({}, name: string, key: string) => {
+  await expect(element(name)).toContainText(readTestData(key));
 });
 
 // ---------- Files ----------
 
-When('{string} is uploaded at {string}', async ({}, filePath: string, fieldName: string) => {
-  await element(fieldName).setInputFiles(path.resolve(process.cwd(), filePath));
+When('{string} is uploaded to {string}', async ({}, filePath: string, name: string) => {
+  await element(name).setInputFiles(path.resolve(process.cwd(), filePath));
 });
 
-Then('available files are deleted from {string} folder', async ({}, _folder: string) => {
-  DownloadUtils.deleteAllFiles();
-});
-
-When('the {string} is clicked to download {string}', async ({ page }, fieldName: string, fileName: string) => {
+When('{string} is clicked to download {string}', async ({ page }, name: string, fileName: string) => {
   fs.mkdirSync(DownloadUtils.downloadDir, { recursive: true });
-  const [download] = await Promise.all([page.waitForEvent('download'), element(fieldName).filter({ hasText: fileName }).first().click()]);
+  const downloadPromise = page.waitForEvent('download');
+  await element(name).filter({ hasText: fileName }).first().click();
+  const download = await downloadPromise;
   await download.saveAs(path.join(DownloadUtils.downloadDir, download.suggestedFilename()));
 });
 
-Then('{string} is get downloaded with size greater than {int} bytes', async ({}, fileName: string, size: number) => {
-  expect(DownloadUtils.isFileDownloaded(fileName), `${fileName} is downloaded`).toBeTruthy();
+Then('{string} is downloaded with a size greater than {int} bytes', async ({}, fileName: string, size: number) => {
+  expect(DownloadUtils.isFileDownloaded(fileName), `${fileName} is downloaded`).toBe(true);
   expect(DownloadUtils.getFileSize(fileName)).toBeGreaterThan(size);
+});
+
+When('all downloaded files are deleted', async () => {
+  DownloadUtils.deleteAllFiles();
 });

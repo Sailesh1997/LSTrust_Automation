@@ -6,11 +6,12 @@ export abstract class BasePage implements AbstractPage {
 
   abstract name(): string;
 
+  /** Locator properties by name for the web steps: signInButton is "SIGN IN BUTTON". */
   elements(): Map<string, Locator> {
     const map = new Map<string, Locator>();
     for (const [key, value] of Object.entries(this)) {
       if (value && typeof value === 'object' && typeof (value as Locator).click === 'function' && key !== 'page') {
-        map.set(key, value as Locator);
+        map.set(key.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toUpperCase(), value as Locator);
       }
     }
     return map;
