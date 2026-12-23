@@ -4,7 +4,7 @@ import { cucumberReporter, defineBddConfig } from 'playwright-bdd'
 // LS Trust suite. Scenarios tagged @todo are not generated.
 const testDir = defineBddConfig({
   features: 'src/test/features/lstrust/**/*.feature',
-  steps: ['src/test/steps/lstrust/**/*.ts'],
+  steps: ['src/main/websteps/**/*.ts', 'src/test/steps/lstrust/**/*.ts'],
   outputDir: '.features-gen/lstrust',
   featuresRoot: 'src/test/features/lstrust',
   tags: 'not @todo',

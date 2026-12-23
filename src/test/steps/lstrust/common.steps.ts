@@ -1,11 +1,11 @@
-import path from 'path';
 import { expect, Locator, Page, TestInfo } from '@playwright/test';
 import { createBdd, DataTable } from 'playwright-bdd';
 import { PageRegistry } from '../../../main/page-registry';
 import { AbstractPage } from '../../../main/abstract-page';
 import { LsTrustLoginPage, PortalShell, WelcomeModal } from '../../pages/lstrust/auth-pages';
 import { portalAdmin, newAccountPassword } from '../../support/lstrust/credentials';
-import { DataSet, loadDataSet, readDataSet, readRunState, runId } from '../../support/lstrust/test-data';
+import { DataSet, loadDataSet, readDataSet, readRunState, resolveString, runId } from '../../support/lstrust/test-data';
+import { setValueResolver } from '../../../main/websteps/web-steps';
 import { forgetSession, restoreSession, saveSession } from '../../support/lstrust/session-cache';
 import { explainFailedWait, routeDevRequests, waitForFirewallCoolDown } from '../../support/lstrust/dev-network';
 
@@ -13,13 +13,15 @@ const { Before, Given, When, Then } = createBdd();
 
 export const scenario: { data: DataSet } = { data: {} };
 
-/** Runs before every scenario: firewall cool-down, request routing and page objects. */
+// Web steps expand the LS Trust placeholders ({RUN}, {DATE+1}, ...)
+setValueResolver(resolveString);
+
+/** Runs before every scenario: firewall cool-down and request routing (web-steps.ts loads the page objects). */
 Before(async ({ page, $testInfo }) => {
   scenario.data = {};
   signedInAs = undefined;
   await waitForFirewallCoolDown($testInfo);
   await routeDevRequests(page);
-  await PageRegistry.init(page, path.join(__dirname, '../../pages'));
 });
 
 export function pageObject<T extends AbstractPage>(name: string): T {
