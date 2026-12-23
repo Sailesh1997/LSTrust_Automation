@@ -230,6 +230,10 @@ Feature: Proposals - an agent quotes a prospective group
     And the page URL contains "/proposals/proposal-document/"
 
   # Known bug: Rates & Pricing asks for the rates only twice; if Molli Health takes longer, "0 of N members priced" stays until a reload
+  # @principalAgent @fail
+  # Scenario: Rates & Pricing shows the rates once Molli Health has priced every employee, without a reload
+  #   (open Rates & Pricing right after picking the bundles, while Molli Health is still pricing)
+  #   Then "RATES RETRIEVED" is visible
 
   # ---------- Step 5: Proposal Document ----------
 

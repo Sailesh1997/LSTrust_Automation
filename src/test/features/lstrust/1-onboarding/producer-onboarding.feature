@@ -279,6 +279,31 @@ Feature: Producer Onboarding
     And the page URL does not contain "invite-onboard-success"
 
   # Known bug: duplicate NPN is accepted for a second agent
+  # @portalAdmin @fail
+  # Scenario: An NPN that already belongs to another agent is rejected
+  #   Given "producer-onboarding.agentEmail" was stored earlier in this run
+  #   And the browser is on the "LS Trust Login Page"
+  #   And "{ENV:PORTAL_ADMIN_EMAIL}" signs in at "/login" with the password from "PORTAL_ADMIN_PASSWORD"
+  #   When the browser opens "/admin/producers"
+  #   And the browser is on the "Producers Page"
+  #   And "ADD AGENT BUTTON" is clicked until the page URL contains "/agentflow"
+  #   And the browser is on the "Agent Information Page"
+  #   And "PRINCIPAL AGENT YES" is checked
+  #   And these values are entered:
+  #     | element              | value                         |
+  #     | NPN INPUT            | 92{RUN_DIGITS}                |
+  #     | FIRST NAME INPUT     | Nora                          |
+  #     | LAST NAME INPUT      | Quinn                         |
+  #     | DATE OF BIRTH INPUT  | 04/18/1986                    |
+  #     | EMAIL INPUT          | {EMAIL:agentnpn{RUN}}         |
+  #     | WEBSITE SUFFIX INPUT | clara-mendes-{RUN_LETTERS}-npn |
+  #     | ADDRESS1 INPUT       | 22 Drayton St                 |
+  #     | CITY INPUT           | Savannah                      |
+  #   And "Georgia" is typed and chosen in "STATE SELECT"
+  #   And "31401" is entered in "ZIP CODE INPUT"
+  #   And "SAVE AND SEND BUTTON" is clicked
+  #   Then "SAVE AND SEND BUTTON" is visible
+  #   And the page URL does not contain "invite-onboard-success"
 
   # Agent website and branded login are covered in e2e-onboarding
 
@@ -306,6 +331,9 @@ Feature: Producer Onboarding
     And "PASSWORD HEADING" is not visible
 
   # Known bug: code 000000 shows the raw backend error (GraphQL error, OTC missing, traceId)
+  # @principalAgent @fail
+  # Scenario: The code 000000 is rejected with a clear message
+  #   Same steps as the wrong code scenario above, with the code "000000"
 
   @smoke @principalAgent
   Scenario: Agent activates the account from the invitation and lands on Agent Information
@@ -510,6 +538,10 @@ Feature: Producer Onboarding
     Then the page URL contains "/agentflow/agency-information/{data:producer-onboarding.agentUid}"
 
   # Known bug: agent status stays "invited" after License and E&O is saved
+  # @portalAdmin @fail
+  # Scenario: The agent status is Incomplete once License and E&O is saved
+  #   Search All Agents as in "Portal Admin adds a principal agent", then:
+  #   Then the item of "AGENT ROWS" with the text "92{RUN_DIGITS}" contains "incomplete"
 
   # ---------- Step 3: Agency Information ----------
 
@@ -613,6 +645,14 @@ Feature: Producer Onboarding
   # ---------- Step 5: Terms & Conditions ----------
 
   # Known bug: the agreements show placeholders such as [AGENCY_NAME] instead of the agent's details
+  # @principalAgent @fail
+  # Scenario: The producer agreements show the agent's own details
+  #   (sign in as the agent and open Terms & Conditions as in the scenario below)
+  #   When "REVIEW ALL DOCUMENTS BUTTON" is clicked
+  #   And the item "Corporate Agent Acknowledgement" is clicked in the list "DOCUMENT BUTTONS"
+  #   Then "Mendes Benefit Partners" is contained in the text of "DOCUMENTS DIALOG"
+  #   And "22 Drayton St" is contained in the text of "DOCUMENTS DIALOG"
+  #   And "[AGENCY_NAME]" is not contained in the text of "DOCUMENTS DIALOG"
 
   @smoke @portalAdmin @principalAgent
   Scenario: Agent reviews the agreements, signs and completes onboarding
@@ -685,7 +725,21 @@ Feature: Producer Onboarding
     Then an email with the subject "Onboarding Complete: Start Selling Today" is received by "{data:producer-onboarding.agentEmail}"
 
   # Known bug: DOB shown as a raw timestamp, Line of Business as "group_sales"
+  # @portalAdmin @fail
+  # Scenario: Agent Details shows the onboarding data in a readable format
+  #   (sign in as the Portal Admin and open "{data:producer-onboarding.agentRecord}" on the "Agent Record Page")
+  #   Then "04/18/1986" is contained in the text of "DATE OF BIRTH"
+  #   And "_" is not contained in the text of "LINE OF BUSINESS"
+
   # Known bug: agency page shows the full routing and account numbers
+  # @portalAdmin @fail
+  # Scenario: The agency bank account and routing numbers are masked
+  #   (sign in as the Portal Admin and open "{data:producer-onboarding.agentRecord}" on the "Agent Record Page")
+  #   When "AGENCY LINK" is clicked
+  #   Then "110000000" is not contained in the text of "ROUTING NUMBER"
+  #   And "0000" is contained in the text of "ROUTING NUMBER"
+  #   And "000123456789" is not contained in the text of "ACCOUNT NUMBER"
+  #   And "6789" is contained in the text of "ACCOUNT NUMBER"
 
   @portalAdmin
   Scenario: The agent record lists the onboarding documents and the emails sent
