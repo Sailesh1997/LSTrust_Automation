@@ -260,7 +260,8 @@ Then('Molli Health prices every employee', async ({ page, $testInfo }) => {
   await expect.poll(async () => {
     api = await r.loadRates();
     return `${api.ratesStatus} ${api.externalQuotesDone} of ${api.externalQuotesTotal}`;
-  }, { message: 'Rates status from the portal API', intervals: [15_000], timeout: 240_000 }).not.toMatch(/^CALCULATING/);
+  // NOT_CALCULATED: the calculation has not started yet
+  }, { message: 'Rates status from the portal API', intervals: [15_000], timeout: 240_000 }).not.toMatch(/^(NOT_CALCULATED|CALCULATING)/);
   expect(api.ratesStatus, `Rates status, failure reason: ${api.ratesFailureReason}`).toBe('CALCULATED');
   expect(api.ratesFailureReason, 'Rates failure reason').toBeNull();
   expect(api.externalQuotesTotal, 'Members sent to Molli Health').toBe(employees);

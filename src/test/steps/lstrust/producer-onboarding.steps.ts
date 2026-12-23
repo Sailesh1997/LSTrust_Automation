@@ -417,7 +417,11 @@ When('the agent completes Agency Information from the test data', async ({ page,
 });
 
 Then('each of the {int} background questions shows {string}', async ({ page, $testInfo }, n: number, message: string) => {
-  await expect(background().requiredMessages).toHaveCount(n);
+  // The form can finish loading after Next and clear the messages, so Next is clicked again then
+  await expect(async () => {
+    if ((await background().requiredMessages.count()) !== n) await background().nextButton.click();
+    await expect(background().requiredMessages).toHaveCount(n, { timeout: 5000 });
+  }, 'Every background question shows a message').toPass({ timeout: 40000 });
   await expect(background().requiredMessages.first()).toHaveText(message);
   await evidence(page, $testInfo, 'background required');
 });
