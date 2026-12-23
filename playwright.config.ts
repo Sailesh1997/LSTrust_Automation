@@ -30,6 +30,9 @@ if (!process.env.LSTRUST_RUN_ID) {
   process.env.LSTRUST_RUN_ID = `${p(d.getFullYear() % 100)}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
 }
 
+// Test dates and the browser use the portal's time zone, so "today" matches the portal on any machine
+process.env.TZ = process.env.LSTRUST_TIMEZONE || 'America/New_York';
+
 /**
  * See https://playwright.dev/docs/test-configuration.
  */
@@ -90,6 +93,7 @@ export default defineConfig({
         ...devices['Desktop Chrome'],
         baseURL: process.env.LSTRUST_BASE_URL,
         viewport: { width: 1440, height: 900 },
+        timezoneId: process.env.TZ,
         testIdAttribute: 'data-cy',
         actionTimeout: 30000,
         navigationTimeout: 60000,
