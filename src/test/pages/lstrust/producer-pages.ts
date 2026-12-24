@@ -1,4 +1,3 @@
-import { expect } from '@playwright/test';
 import { webPage } from '../../../main/web-page';
 import { BasePage } from './base-page';
 
@@ -17,23 +16,10 @@ export class AgentRecordPage extends BasePage {
     return 'Agent Record Page';
   }
 
-  /** Opens the agent record at the path saved when the agent was listed in All Agents (/manage/agent/<id>). */
-  async open(recordPath: string): Promise<void> {
-    await this.page.goto(recordPath);
-    await this.agentName.waitFor();
-  }
-
   readonly agencyLink = this.page.getByTestId('manageAgentHeaderCard').getByTestId('agencyName');
   readonly routingNumber = this.page.getByTestId('routingNumber');
   readonly accountNumber = this.page.getByTestId('accountNumber');
 
-  tab(name: string) {
-    return this.page.getByRole('navigation').getByRole('button', { name, exact: true });
-  }
-
-  row(text: string) {
-    return this.table.getByRole('row').filter({ hasText: text });
-  }
 }
 
 @webPage
@@ -59,43 +45,6 @@ export class ProducersPage extends BasePage {
     return 'Producers Page';
   }
 
-  async open(): Promise<void> {
-    await this.page.goto('/admin/producers');
-    await this.addAgentButton.waitFor();
-  }
-
-  /** Opens All Agents filtered by one status, e.g. "Invited". */
-  async openWithStatus(status: string): Promise<void> {
-    const filters = encodeURIComponent(`agentStatus=${status.toLowerCase()}`);
-    await this.page.goto(`/admin/producers?filters=${filters}&table=${encodeURIComponent('value=allAgentsQueue')}`);
-    await this.page.getByText(/Displaying\s.*\sresults/).first().waitFor({ timeout: 60000 });
-  }
-
-  /** Switches the list shown, e.g. to "Requests to Onboard". */
-  async openList(list: string): Promise<void> {
-    await this.open();
-    await this.chooseList('All Agents', list);
-    await this.page.getByText(/Displaying\s.*\sresults/).first().waitFor({ timeout: 60000 });
-  }
-
-  agentRow(lastFirst: string, npn: string) {
-    return this.page.getByRole('row').filter({ hasText: lastFirst }).filter({ hasText: npn });
-  }
-
-  /** Filters All Agents by last name and NPN (NPN is unique per run). */
-  async searchAgent(lastName: string, npn: string): Promise<void> {
-    await this.page.getByText(/Displaying\s.*\sresults/).first().waitFor({ timeout: 60000 });
-    if (!(await this.agentNameFilter.isVisible().catch(() => false))) await this.filtersButton.click();
-    const chip = this.page.getByText(new RegExp(`Agent NPN:\\s*${npn}`));
-    for (let attempt = 0; attempt < 3; attempt++) {
-      await this.agentNameFilter.fill(lastName);
-      await expect(this.agentNameFilter).toHaveValue(lastName);
-      await this.agentNpnFilter.fill(npn);
-      await expect(this.agentNpnFilter).toHaveValue(npn);
-      await this.agentNpnFilter.press('Enter');
-      if (await chip.first().waitFor({ timeout: 8000 }).then(() => true, () => false)) return;
-    }
-  }
 }
 
 @webPage
@@ -169,42 +118,6 @@ export class AgentInformationPage extends BasePage {
     return 'Agent Information Page';
   }
 
-  static readonly FIELDS: Record<string, string> = {
-    'National Producer Number (NPN)': 'npn', 'First Name': 'firstName', 'Middle Name': 'middleName', 'Last Name': 'lastName',
-    'Date of Birth': 'dob', 'Email Address': 'emailId', 'Mobile Phone': 'businessPhone', 'Alternate Phone': 'alternatePhone',
-    'Personalized Website Suffix': 'slug', 'Address Line 1': 'addressLine1', City: 'city', State: 'state', 'Zip Code': 'zipCode',
-    'Mailing City': 'mailCity', 'Mailing State': 'mailState', 'Mailing Zip Code': 'mailZipCode',
-  };
-
-  inputFor(field: string) {
-    const map: Record<string, any> = {
-      'National Producer Number (NPN)': this.npnInput, 'First Name': this.firstNameInput, 'Last Name': this.lastNameInput,
-      'Date of Birth': this.dateOfBirthInput, 'Email Address': this.emailInput, 'Mobile Phone': this.mobilePhoneInput,
-      'Personalized Website Suffix': this.websiteSuffixInput, City: this.cityInput, 'Zip Code': this.zipCodeInput,
-    };
-    if (!map[field]) throw new Error(`No input mapped for field "${field}" on ${this.name()}`);
-    return map[field];
-  }
-
-  async fillNewAgent(a: Record<string, any>, logoFile: string): Promise<void> {
-    await this.principalAgentYes.check({ force: true });
-    await this.npnInput.fill(a.npn);
-    await this.firstNameInput.fill(a.firstName);
-    await this.lastNameInput.fill(a.lastName);
-    await this.enterDate(this.dateOfBirthInput, a.dateOfBirth);
-    await this.emailInput.fill(a.email);
-    await this.mobilePhoneInput.fill(a.mobilePhone);
-    await this.websiteSuffixInput.fill(a.websiteSuffix);
-    await this.agentLogoUpload.locator('input[type="file"]').setInputFiles(logoFile);
-    await this.address1Input.fill(a.address1);
-    await this.cityInput.fill(a.city);
-    await this.chooseOption(this.stateSelect, a.state);
-    await this.zipCodeInput.fill(a.zipCode);
-    if (!(await this.sameAsBusinessAddress.isChecked())) await this.sameAsBusinessAddress.check({ force: true });
-    const lines: string[] = a.linesOfBusiness ?? ['Group'];
-    if (lines.includes('Group') && !(await this.lineOfBusinessGroup.isChecked())) await this.lineOfBusinessGroup.check({ force: true });
-    if (lines.includes('Individual') && !(await this.lineOfBusinessIndividual.isChecked())) await this.lineOfBusinessIndividual.check({ force: true });
-  }
 }
 
 @webPage
@@ -268,25 +181,6 @@ export class AgentLicensePage extends AgentStep {
     return 'Agent License and E&O Page';
   }
 
-  async fillLicenseDialog(l: Record<string, any>): Promise<void> {
-    await this.residentRadio.check({ force: true });
-    await this.chooseOption(this.licenseEntitySelect, l.entity);
-    await this.chooseOption(this.licenseStateSelect, l.state);
-    await this.licenseNumberInput.fill(l.number);
-    await this.enterDate(this.licenseEffectiveDateInput, l.effectiveDate);
-    await this.enterDate(this.licenseExpirationDateInput, l.expirationDate);
-  }
-
-  async fillEo(eo: Record<string, any>, documentFile: string): Promise<void> {
-    await this.eoCarrierNameInput.fill(eo.carrierName);
-    await this.eoPolicyNumberInput.fill(eo.policyNumber);
-    await this.coverageYes.check({ force: true });
-    await this.policyholderInput.fill(eo.policyholder);
-    await this.enterDate(this.eoEffectiveDateInput, eo.effectiveDate);
-    await this.enterDate(this.eoExpirationDateInput, eo.expirationDate);
-    await this.page.getByText('E&O Carrier Name', { exact: true }).click();
-    await this.eoDocumentsUpload.locator('input[type="file"]').setInputFiles(documentFile);
-  }
 }
 
 @webPage
@@ -322,19 +216,6 @@ export class AgentAgencyPage extends AgentStep {
     return 'Agent Agency Information Page';
   }
 
-  async fillAgency(ag: Record<string, any>, logoFile: string, w9File: string): Promise<void> {
-    await this.agencyNameInput.fill(ag.agencyName);
-    await this.standardCategory.click();
-    await this.agencyLogoUpload.locator('input[type="file"]').setInputFiles(logoFile);
-    if (!(await this.sameAsPrincipalAgent.isChecked())) await this.sameAsPrincipalAgent.check({ force: true });
-    await this.accountHolderInput.fill(ag.accountHolder);
-    await this.routingNumberInput.fill(ag.routingNumber);
-    await this.accountNumberInput.fill(ag.accountNumber);
-    await this.confirmAccountNumberInput.fill(ag.accountNumber);
-    await this.checkingAccount.click();
-    await this.w9Manual.click();
-    await this.w9Upload.locator('input[type="file"]').setInputFiles(w9File);
-  }
 }
 
 @webPage
@@ -358,13 +239,6 @@ export class AgentBackgroundPage extends AgentStep {
     return 'Agent Background Page';
   }
 
-  noAnswer(question: number) {
-    return this.page.locator(`label[for="answer_${question}_no"]`);
-  }
-
-  yesNoRadios(question: number) {
-    return this.page.locator(`input[name="answer_${question}"], input[id^="answer_${question}_"]`);
-  }
 }
 
 @webPage
@@ -391,48 +265,6 @@ export class AgentTermsPage extends AgentStep {
     return 'Agent Terms and Conditions Page';
   }
 
-  acknowledgement(n: number) {
-    return this.page.locator(`label[for="acknowledgeAndAgree_${n}"]`);
-  }
-
-  acknowledgementCheckbox(n: number) {
-    return this.page.getByTestId(`acknowledgeAndAgree_${n}`).and(this.page.locator('input'));
-  }
-
-  async reviewAllDocuments(): Promise<string[]> {
-    await this.reviewAllDocumentsButton.click();
-    await this.doneReviewingButton.waitFor();
-    const names = (await this.documentsDialog.getByRole('button').allInnerTexts()).map((t) => t.trim()).filter((t) => /Agreement|Acknowledg/i.test(t));
-    for (const doc of names) {
-      await this.documentsDialog.getByRole('button', { name: doc, exact: true }).click();
-      await this.scrollDocumentToEnd();
-    }
-    await this.doneReviewingButton.click();
-    return names;
-  }
-
-  /** Scrolls every scrollable area to the bottom until content stops loading (max 10s). */
-  private async scrollDocumentToEnd(): Promise<void> {
-    const hasScrollableArea = () =>
-      this.documentsDialog.evaluate((d) => Array.from(d.querySelectorAll('*')).some((e) => e.scrollHeight > e.clientHeight + 20));
-    await expect.poll(hasScrollableArea, { timeout: 3000 }).toBe(true).catch(() => undefined);
-
-    const scrollAndReportMore = () =>
-      this.documentsDialog.evaluate((d) => {
-        let more = false;
-        d.querySelectorAll('*').forEach((e) => {
-          if (e.scrollHeight <= e.clientHeight + 20) return;
-          if (e.scrollTop + e.clientHeight < e.scrollHeight - 2) more = true;
-          e.scrollTop = e.scrollHeight;
-        });
-        return more;
-      });
-    const end = Date.now() + 10_000;
-    for (let atEnd = 0; atEnd < 3 && Date.now() < end; ) {
-      atEnd = (await scrollAndReportMore()) ? 0 : atEnd + 1;
-      await this.page.waitForTimeout(200);
-    }
-  }
 }
 
 @webPage

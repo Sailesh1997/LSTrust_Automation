@@ -31,10 +31,9 @@ If one is missing, the run stops at the start and says which one. See *Credentia
 | Path | Contents |
 |---|---|
 | `src/test/features/lstrust/` | Gherkin feature files, one folder per area (see below) |
-| `src/test/steps/lstrust/` | Project steps still used by `e2e-onboarding` and `hybrid-group-onboarding` |
+| `src/test/steps/lstrust/hooks.ts` | DEV network handling run before every scenario (no steps: all features use the web steps) |
 | `src/test/pages/lstrust/` | Page objects |
-| `src/test/support/lstrust/` | Credentials, mailbox (invitations and codes), test data, run state and the execution-summary reporter |
-| `src/test/resources/test-data/lstrust/<env>/` | Test data for each environment |
+| `src/test/support/lstrust/` | Credential check, DEV network handling and the execution-summary reporter |
 | `src/test/resources/test-files/` | Files uploaded by the tests (W9, logo, census) |
 | `src/test/resources/env/<env>.env` | Environment settings, with no secrets (default `dev`; choose with `$env:ENV`) |
 | `src/main/` | Shared framework: page registry, generic web steps (`src/main/websteps/`, see its README) and their support |

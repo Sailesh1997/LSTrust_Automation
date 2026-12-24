@@ -1,8 +1,6 @@
-import { Locator, Page } from '@playwright/test';
+import { Locator } from '@playwright/test';
 import { webPage } from '../../../main/web-page';
 import { BasePage } from './base-page';
-import { enterSecret } from '../../support/lstrust/secret-input';
-import { Credential } from '../../support/lstrust/credentials';
 
 @webPage
 export class LsTrustLoginPage extends BasePage {
@@ -19,17 +17,6 @@ export class LsTrustLoginPage extends BasePage {
     return 'LS Trust Login Page';
   }
 
-  /** Opens the portal sign-in page, or an agent's branded one when their website suffix is given. */
-  async open(suffix?: string): Promise<void> {
-    await this.page.goto(suffix ? `/${suffix}/login` : '/login');
-    await this.emailInput.waitFor();
-  }
-
-  async signIn(user: Credential): Promise<void> {
-    await this.emailInput.fill(user.email);
-    await enterSecret(this.page, '#password', user.password);
-    await this.signInButton.click();
-  }
 }
 
 @webPage
@@ -65,29 +52,6 @@ export class PortalShell extends BasePage {
     return this.sideMenu.getByRole('link', { name: item, exact: true });
   }
 
-  pageTitle(title: string): Locator {
-    // Title is in the header twice (mobile copy), check the visible one
-    return this.header.getByText(title, { exact: true }).filter({ visible: true }).first();
-  }
-
-  /** Signs out through the user menu (Log Out), then clears the browser session. */
-  async signOut(): Promise<void> {
-    if (await this.userMenu.isVisible().catch(() => false)) {
-      await this.userMenu.click();
-      await this.logOutMenuItem.click();
-      await this.page.waitForURL(/\/login/, { timeout: 30000 }).catch(() => undefined);
-    }
-    await this.clearSession();
-  }
-
-  /** Forgets the session in this browser only (no Log Out call), so a saved copy of it stays usable. */
-  async clearSession(): Promise<void> {
-    await this.page.context().clearCookies();
-    await this.page.evaluate(() => {
-      localStorage.clear();
-      sessionStorage.clear();
-    }).catch(() => undefined);
-  }
 }
 
 @webPage
@@ -114,22 +78,7 @@ export class AccountActivationPage extends BasePage {
     return 'Account Activation Page';
   }
 
-  passwordRule(text: string) {
-    return this.page.getByText(text, { exact: true });
-  }
-
-  async enterCode(code: string): Promise<void> {
-    const boxes = this.codeBoxes;
-    for (let i = 0; i < code.length; i++) await boxes.nth(i).fill(code[i]);
-  }
-
-  async enterPasswords(newPassword: string, confirmPassword: string): Promise<void> {
-    await enterSecret(this.page, '[data-cy="password"]', newPassword);
-    await enterSecret(this.page, '[data-cy="verifiedPassword"]', confirmPassword);
-  }
 }
-
-const handled = new WeakSet<Page>();
 
 @webPage
 export class WelcomeModal extends BasePage {
@@ -142,25 +91,6 @@ export class WelcomeModal extends BasePage {
     return 'Welcome Modal';
   }
 
-  /** Closes the modal if it is open now. Use closeWhenItAppears() for a modal that may open later. */
-  async dismissIfShown(): Promise<void> {
-    if (!(await this.closeButton.isVisible().catch(() => false))) return;
-    await this.closeButton.click();
-    await this.modal.waitFor({ state: 'hidden' });
-  }
-
-  /** Closes the modal automatically whenever it blocks a click or fill. */
-  async closeWhenItAppears(): Promise<void> {
-    if (handled.has(this.page)) return;
-    handled.add(this.page);
-    await this.page.addLocatorHandler(this.closeButton, async () => {
-      await this.closeButton.click();
-    });
-  }
-}
-
-export function pageOf<T extends BasePage>(Cls: new (p: Page) => T, page: Page): T {
-  return new Cls(page);
 }
 
 @webPage

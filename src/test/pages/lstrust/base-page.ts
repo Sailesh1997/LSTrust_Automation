@@ -43,34 +43,4 @@ export abstract class BasePage implements AbstractPage {
     return scope.locator(`[data-cy="${cy}"][data-select]`);
   }
 
-  async chooseOption(select: Locator, option: string): Promise<void> {
-    await select.click();
-    await this.page.keyboard.type(option, { delay: 20 });
-    const escaped = option.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const text = new RegExp(`^\\s*${escaped}\\s*$`);
-    await this.page.getByRole('option', { name: option, exact: true })
-      .or(this.page.getByTestId(/^dropdownValue_/).filter({ hasText: text }))
-      .first()
-      .click();
-  }
-
-  /** Switches a list selector, e.g. from "All Agents" to "Requests to Onboard". */
-  async chooseList(current: string, list: string): Promise<void> {
-    await this.page.getByText(current, { exact: true }).first().click();
-    await this.page.locator('[id*="-option-"]').filter({ hasText: new RegExp(`^${list}$`) }).click();
-  }
-
-  async enterDate(input: Locator, mmddyyyy: string): Promise<void> {
-    await input.fill(mmddyyyy);
-    await input.press('Tab');
-  }
-
-  async enterAndLeave(input: Locator, value: string): Promise<void> {
-    await input.fill(value);
-    await input.press('Tab');
-  }
-
-  async uploadFile(container: Locator, filePath: string): Promise<void> {
-    await container.locator('input[type="file"]').setInputFiles(filePath);
-  }
 }

@@ -18,19 +18,6 @@ export class ProposalListPage extends BasePage {
     return 'Proposal List Page';
   }
 
-  async open(): Promise<void> {
-    await this.page.goto('/proposals');
-    await this.page.getByText(/Displaying\s.*\sresults|No Proposal Created by You/).first().waitFor({ timeout: 60000 });
-  }
-
-  row(proposalName: string): Locator {
-    return this.page.locator('tbody tr').filter({ hasText: proposalName });
-  }
-
-  /** Opens the actions menu (the last button) of a proposal row. */
-  async openRowMenu(proposalName: string): Promise<void> {
-    await this.row(proposalName).getByRole('button').last().click();
-  }
 }
 
 /** The six steps of Create Proposal share the step bar and the Previous / Save as Draft / Next buttons. */
@@ -44,15 +31,6 @@ abstract class ProposalStepPage extends BasePage {
   /** Step page path, e.g. "employee-census"; the proposal id follows it in the URL. */
   abstract path(): string;
 
-  async open(proposalId: string): Promise<void> {
-    await this.page.goto(`/proposals/${this.path()}/${proposalId}`);
-    await this.nextButton.waitFor({ timeout: 60000 });
-  }
-
-  /** "Prospect" and the group name under the step title (the label is its own element, the name is text beside it). */
-  prospect(groupName: string): Locator {
-    return this.page.locator("div").filter({ has: this.page.getByText("Prospect", { exact: true }) }).filter({ hasText: groupName }).last();
-  }
 }
 
 /** Step 1: Prospect Details (/proposals/prospect-details). */
@@ -87,13 +65,6 @@ export class ProspectDetailsPage extends ProposalStepPage {
   readonly proposalNameError = this.fieldError('proposalName');
   readonly validUntilError = this.fieldError('validUntil');
 
-  /** Field ids of the mandatory fields, as used by their errorAt_ message. */
-  static readonly REQUIRED_FIELDS: Record<string, string> = {
-    'Requested Effective Date': 'effectiveDate', 'Group Name': 'groupName', City: 'city', 'Zip Code': 'zipcode',
-    'Eligible Employee Count': 'eligibleEmployeeCount', 'Contact First Name': 'contactFirstName', 'Contact Last Name': 'contactLastName',
-    Email: 'contactEmail', 'Proposal Name': 'proposalName', 'Valid Until': 'validUntil',
-  };
-
   name(): string {
     return 'Prospect Details Page';
   }
@@ -102,16 +73,6 @@ export class ProspectDetailsPage extends ProposalStepPage {
     return 'prospect-details';
   }
 
-  async openNew(): Promise<void> {
-    await this.page.goto('/proposals/prospect-details');
-    await this.groupNameInput.waitFor({ timeout: 60000 });
-  }
-
-  /** Types the address and picks the suggestion, which fills in City, State and Zip Code. */
-  async chooseAddress(search: string, suggestion: string): Promise<void> {
-    await this.addressInput.fill(search);
-    await this.page.getByRole('option', { name: suggestion, exact: true }).click();
-  }
 }
 
 /** Step 2: Employee Census (/proposals/employee-census/<id>). */
@@ -145,35 +106,6 @@ export class ProposalCensusPage extends ProposalStepPage {
     return 'employee-census';
   }
 
-  row(lastNameFirstName: string): Locator {
-    return this.page.locator('tbody tr').filter({ hasText: lastNameFirstName });
-  }
-
-  /** Adds one employee through the Add Employee form. */
-  async addEmployee(e: Record<string, any>): Promise<void> {
-    const d = this.dialog;
-    await this.addEmployeeButton.click();
-    await d.getByTestId('firstName').fill(e.firstName);
-    await d.getByTestId('lastName').fill(e.lastName);
-    await this.enterFormDate(d.locator('input[name="dob"]'), e.dateOfBirth);
-    await this.chooseOption(this.reactSelect('gender', d), e.sex);
-    await d.getByTestId('zipcode').fill(e.zipCode);
-    await this.chooseOption(this.reactSelect('state', d), e.state);
-    if (e.spouse) {
-      await this.chooseOption(this.reactSelect('spouseIncluded', d), 'Yes');
-      await this.enterFormDate(d.locator('input[name="spouseDob"]'), e.spouse.dateOfBirth);
-      await this.chooseOption(this.reactSelect('spouseGender', d), e.spouse.sex);
-    }
-    await d.getByTestId('children').fill(String(e.children ?? 0));
-    await d.getByRole('button', { name: 'Save', exact: true }).click();
-    await d.waitFor({ state: 'hidden' });
-  }
-
-  /** The date picker stays open after typing and covers the next field; clicking the form's heading closes it. */
-  private async enterFormDate(input: Locator, mmddyyyy: string): Promise<void> {
-    await input.fill(mmddyyyy);
-    await this.dialog.getByText('Employee Information', { exact: true }).click();
-  }
 }
 
 /** Step 3: Plans to Quote (/proposals/plans-to-quote/<id>). */
@@ -194,13 +126,6 @@ export class PlansToQuotePage extends ProposalStepPage {
     return 'plans-to-quote';
   }
 
-  bundle(name: string): Locator {
-    return this.page.locator('[data-cy^="quoteBundle_"]').filter({ has: this.page.getByRole('heading', { name, exact: true }) });
-  }
-
-  async addBundle(name: string): Promise<void> {
-    await this.bundle(name).locator('[data-cy^="quoteBundleToggle_"]').click();
-  }
 }
 
 /** Step 4: Rates & Pricing (/proposals/rates-and-pricing/<id>). Rates come from Molli Health, member by member. */
@@ -223,29 +148,6 @@ export class RatesAndPricingPage extends ProposalStepPage {
     return 'rates-and-pricing';
   }
 
-  pricedBundle(name: string): Locator {
-    return this.pricedBundles.filter({ hasText: name });
-  }
-
-  /** Reloads the page and returns the rates the portal API (getGroupProposalRates) sends it. */
-  async loadRates(): Promise<ProposalRates> {
-    // Waits from the start of the reload, so an answer to the page before it is not read
-    await this.page.reload({ waitUntil: 'commit' });
-    const response = await this.page.waitForResponse((r) => r.url().endsWith('/graphql') && (r.request().postData() || '').includes('getGroupProposalRates('), { timeout: 60_000 });
-    const json = await response.json();
-    return json.data.getGroupProposalRates;
-  }
-}
-
-/** The part of the getGroupProposalRates answer that the tests check. */
-export interface ProposalRates {
-  ratesStatus: string;
-  ratesFailureReason: string | null;
-  externalQuotesDone: number;
-  externalQuotesTotal: number;
-  memberCount: number;
-  issues: { firstName: string; lastName: string; planName: string; message: string }[];
-  bundles: { displayName: string; monthlyTotal: number; memberCount: number; incomplete: boolean }[];
 }
 
 /** Step 5: Proposal Document (/proposals/proposal-document/<id>). Next creates the files and locks the version. */
@@ -275,9 +177,6 @@ export class ProposalDocumentPage extends ProposalStepPage {
     return 'proposal-document';
   }
 
-  section(name: string): Locator {
-    return this.page.getByRole('checkbox', { name, exact: true });
-  }
 }
 
 /** Step 6: Review & Send (/proposals/review-and-send/<id>). */
@@ -339,11 +238,6 @@ export class ProposalDetailsPage extends BasePage {
 
   name(): string {
     return 'Proposal Details Page';
-  }
-
-  async open(proposalId: string): Promise<void> {
-    await this.page.goto(`/proposals/view/${proposalId}`);
-    await this.groupName.waitFor({ timeout: 60000 });
   }
 
   /** A value under Proposal Information, e.g. detail("Proposal Number"). */

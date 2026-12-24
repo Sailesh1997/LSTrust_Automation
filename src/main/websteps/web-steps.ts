@@ -253,6 +253,27 @@ export class WebSteps {
     await this.element(name).nth(index).click();
   }
 
+  /** Empties a list with a select-all and a delete button; nothing is clicked when the list is already empty. */
+  @When('all items of {string} are removed by clicking {string} and then {string}')
+  async removeAll(list: string, selectAll: string, remove: string) {
+    if (await this.element(list).count()) {
+      await this.element(selectAll).click();
+      await this.element(remove).click();
+    }
+    await expect(this.element(list)).toHaveCount(0, { timeout: 30_000 });
+  }
+
+  /** The same, for lists that ask to confirm the delete. */
+  @When('all items of {string} are removed by clicking {string}, {string} and {string}')
+  async removeAllConfirmed(list: string, selectAll: string, remove: string, confirm: string) {
+    if (await this.element(list).count()) {
+      await this.element(selectAll).click();
+      await this.element(remove).click();
+      await this.element(confirm).click();
+    }
+    await expect(this.element(list)).toHaveCount(0, { timeout: 30_000 });
+  }
+
   @When('the item {string} is clicked in the list {string}')
   async clickInList(text: string, name: string) {
     await this.element(name).filter({ hasText: resolveValue(text) }).first().click();
@@ -299,6 +320,17 @@ export class WebSteps {
   @Then('{string} is visible')
   async visible(name: string) {
     await expect(this.element(name)).toBeVisible();
+  }
+
+  /** For results that take longer than the usual wait, such as a file being processed. */
+  @Then('{string} is visible within {int} seconds')
+  async visibleWithin(name: string, seconds: number) {
+    await expect(this.element(name)).toBeVisible({ timeout: seconds * 1000 });
+  }
+
+  @Then('{string} is enabled within {int} seconds')
+  async enabledWithin(name: string, seconds: number) {
+    await expect(this.element(name)).toBeEnabled({ timeout: seconds * 1000 });
   }
 
   @Then('{string} is not visible')
@@ -361,6 +393,11 @@ export class WebSteps {
   @Then('{string} contains a number')
   async containsNumber(name: string) {
     await expect(this.element(name)).toHaveText(/\d/);
+  }
+
+  @Then('{string} has a value')
+  async hasAnyValue(name: string) {
+    await expect(this.element(name)).toHaveValue(/\S/);
   }
 
   @Then('{string} has the value {string}')
@@ -465,6 +502,19 @@ export class WebSteps {
     saveRunData(key, match![0]);
   }
 
+  /** Stores the texts of all items of a list, to compare them later. */
+  @When('the texts of {string} are stored as {string}')
+  async storeTexts(name: string, key: string) {
+    saveRunData(key, JSON.stringify(await this.element(name).allInnerTexts()));
+  }
+
+  @Then('the texts of {string} are the ones stored as {string}')
+  async sameTexts(name: string, key: string) {
+    const stored = runDataValue(key);
+    expect(stored, `Something was stored as "${key}"`).toBeDefined();
+    await expect.poll(() => this.element(name).allInnerTexts()).toEqual(JSON.parse(stored!));
+  }
+
   @When('the last part of the page URL is stored as {string}')
   async storeUrlPart(key: string) {
     saveRunData(key, new URL(this.page.url()).pathname.split('/').filter(Boolean).pop() ?? '');
@@ -494,10 +544,18 @@ export class WebSteps {
     await this.element(name).setInputFiles(path.resolve(process.cwd(), resolveValue(filePath)));
   }
 
-  /** Writes test-results/files/<name>. Columns: the header row, then one row per line. */
+  /**
+   * Writes test-results/files/<name>. Columns: the header row, then one row per line.
+   * Whole numbers are written as numbers and MM-DD-YYYY or MM/DD/YYYY as dates.
+   */
   @Given('the Excel file {string} is created with these rows:')
   async createExcel(fileName: string, table: DataTable) {
     await writeSpreadsheet(path.join(FILES_DIR, resolveValue(fileName)), table.raw().map((row) => row.map(resolveValue)));
+  }
+
+  @Given('the Excel file {string} with the sheet {string} is created with these rows:')
+  async createExcelSheet(fileName: string, sheet: string, table: DataTable) {
+    await writeSpreadsheet(path.join(FILES_DIR, resolveValue(fileName)), table.raw().map((row) => row.map(resolveValue)), resolveValue(sheet));
   }
 
   @When('the Excel file {string} is uploaded to {string}')

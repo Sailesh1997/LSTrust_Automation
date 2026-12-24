@@ -104,16 +104,19 @@ Date formats use `YYYY`, `MMMM`, `MMM`, `MM`, `M`, `DD`, `D`. The default is `MM
 | | `"<text>" is typed and chosen in "<element>"` (search and pick) |
 | | `the option at index <n> is selected from the custom dropdown "<element>"` |
 | | `the item "<text>" is clicked in the list "<element>"` |
+| | `all items of "<list>" are removed by clicking "<select all>" and then "<delete>"` (add a third button for a confirm dialog: `by clicking "<a>", "<b>" and "<c>"`) |
 | | `"<element>" is clicked in the item of "<list>" with the text "<text>"` (e.g. the menu button of one row) |
 | | `the code "<code>" is entered in "<element>"` (one box, or one character per box) |
 | | `"<element>" is scrolled to the end` (documents that must be read to the bottom) |
 | | `the test waits <n> seconds for "<reason>"` |
 | Checks | `"<element>" is visible` / `is not visible` |
+| | `"<element>" is visible within <n> seconds` / `"<element>" is enabled within <n> seconds` (for slow results such as a file being processed) |
 | | `"<element>" is enabled` / `is disabled` / `is editable` |
 | | `"<element>" is marked as selected` / `is marked as deselected` |
 | | `"<text>" is displayed in "<element>"` (whole text) |
 | | `"<text>" is contained in the text of "<element>"` / `is not contained in the text of` |
 | | `"<element>" has the value "<value>"` / `"<text>" is contained in the value of "<element>"` / `is not contained in the value of` |
+| | `"<element>" has a value` (not empty) |
 | | `"<element>" contains a number` |
 | | `the item of "<list>" with the text "<text>" contains "<text>"` |
 | | `item <n> of "<list>" contains "<text>"` (counts from 1) |
@@ -131,10 +134,12 @@ Date formats use `YYYY`, `MMMM`, `MMM`, `MM`, `M`, `DD`, `D`. The default is `MM
 | | `the part of the text of "<element>" matching "<regex>" is stored as "<key>"` |
 | | `the last part of the page URL is stored as "<key>"` |
 | | `"<value>" is stored as "<key>"` |
+| | `the texts of "<list>" are stored as "<key>"` / `the texts of "<list>" are the ones stored as "<key>"` |
 | | `"<key>" was stored earlier in this run` (skips the scenario when missing) |
 | | `"<key>" has not been stored yet in this run` (skips when already done) |
 | Files | `"<file path>" is uploaded to "<element>"` |
-| | `the Excel file "<name>" is created with these rows:` / `the Excel file "<name>" is uploaded to "<element>"` |
+| | `the Excel file "<name>" is created with these rows:` / `the Excel file "<name>" with the sheet "<sheet>" is created with these rows:` (whole numbers become numbers, MM-DD-YYYY and MM/DD/YYYY become dates) |
+| | `the Excel file "<name>" is uploaded to "<element>"` |
 | | `"<element>" is clicked to download the file "<name>"` |
 | | `the downloaded file "<name>" is larger than <n> bytes` |
 | | `the Excel file "<name>" contains these texts:` |
