@@ -31,6 +31,9 @@ if (!process.env.RUN_ID) {
 }
 process.env.LSTRUST_RUN_ID = process.env.RUN_ID;
 
+// Password the Auditor changes to in My User Profile
+if (process.env.LSTRUST_QA_PASSWORD && !process.env.LSTRUST_QA_NEW_PASSWORD) process.env.LSTRUST_QA_NEW_PASSWORD = `${process.env.LSTRUST_QA_PASSWORD}9`;
+
 // Test dates and the browser use the portal's time zone, so "today" matches the portal on any machine
 process.env.TZ = process.env.LSTRUST_TIMEZONE || 'America/New_York';
 
@@ -96,6 +99,8 @@ export default defineConfig({
         viewport: { width: 1440, height: 900 },
         timezoneId: process.env.TZ,
         testIdAttribute: 'data-cy',
+        // For the Copy buttons
+        permissions: ['clipboard-read', 'clipboard-write'],
         actionTimeout: 30000,
         navigationTimeout: 60000,
         // Trace only for the retry of a failed test on CI (recording every test slows the run), no video

@@ -8,7 +8,7 @@ import { AbstractPage } from '../abstract-page';
 import { PageRegistry } from '../page-registry';
 import { runDataValue, saveRunData } from '../support/run-data';
 import { resolveValue } from '../support/values';
-import { emailWithSubject, newCode } from '../support/mailbox';
+import { emailWithSubject, newCode, waitForMessage } from '../support/mailbox';
 import { enterSecret } from '../support/secret-input';
 import { clearSavedSessions, restoreSession, saveSession } from '../support/session';
 import { readSpreadsheetTexts, writeSpreadsheet } from '../support/spreadsheet';
@@ -431,6 +431,36 @@ export class WebSteps {
     await expect(this.element(name)).toHaveCount(count);
   }
 
+  @Then('the number of {string} is more than {int}')
+  async countMoreThan(name: string, count: number) {
+    await expect.poll(() => this.element(name).count()).toBeGreaterThan(count);
+  }
+
+  /** Fails when the list is empty. */
+  @Then('every item of {string} contains {string}')
+  async everyItemContains(name: string, text: string) {
+    const items = this.element(name);
+    await expect(items.first()).toBeVisible();
+    // Waits while the list is still changing, e.g. after a filter
+    await expect(items.filter({ hasNotText: resolveValue(text) }), `Items of "${name}" without "${text}"`).toHaveCount(0);
+  }
+
+  /** Column: text. Fails when the list is empty. */
+  @Then('every item of {string} is one of:')
+  async everyItemIsOneOf(name: string, table: DataTable) {
+    const allowed = table.hashes().map((row) => resolveValue(row.text));
+    const items = this.element(name);
+    await expect(items.first()).toBeVisible();
+    // Polls while the list is still changing
+    await expect.poll(async () => (await items.allInnerTexts()).map((t) => t.trim()).filter((t) => !allowed.includes(t)), `Items of "${name}" not in the table`).toEqual([]);
+  }
+
+  /** The browser needs the clipboard permissions (set in playwright.config.ts). */
+  @Then('the clipboard contains {string}')
+  async clipboardContains(text: string) {
+    await expect.poll(() => this.page.evaluate(() => navigator.clipboard.readText())).toContain(resolveValue(text));
+  }
+
   @Then('{string} has the attribute {string} set to {string}')
   async attribute(name: string, attribute: string, value: string) {
     await expect(this.element(name)).toHaveAttribute(attribute, resolveValue(value));
@@ -588,6 +618,12 @@ export class WebSteps {
   @Then('an email with the subject {string} is received by {string}')
   async emailReceived(subject: string, address: string) {
     await emailWithSubject(resolveValue(address), resolveValue(subject));
+  }
+
+  /** Only an email sent after the scenario started, e.g. a resent invitation. */
+  @Then('a new email with the subject {string} is received by {string}')
+  async newEmailReceived(subject: string, address: string) {
+    await waitForMessage(resolveValue(address), resolveValue(subject), this.startedAt);
   }
 
   @Then('the email with the subject {string} to {string} contains {string}')

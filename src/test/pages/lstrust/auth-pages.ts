@@ -12,11 +12,39 @@ export class LsTrustLoginPage extends BasePage {
   readonly passwordError = this.fieldError('password');
   readonly signedInMarker = this.page.getByTestId('avatarMenuTrigger');
   readonly welcomeDialogCloseButton = this.page.getByTestId('welcomeModalOnClose');
+  readonly passwordEyeButton = this.page.locator('#password').locator('xpath=..').getByRole('button');
+  readonly forgotPasswordLink = this.page.getByRole('link', { name: 'Forgot Password?', exact: true });
+  readonly termsLink = this.page.getByRole('link', { name: 'T&C', exact: true });
+  readonly privacyPolicyLink = this.page.getByRole('link', { name: 'Privacy Policy', exact: true });
 
   name(): string {
     return 'LS Trust Login Page';
   }
 
+}
+
+/** Forgot Password (/forgot-password), then the reset code (/verification-code) and the new password (/password-reset). */
+@webPage
+export class ForgotPasswordPage extends BasePage {
+  readonly emailInput = this.page.locator('input[name="username"]');
+  readonly emailError = this.fieldError('email');
+  readonly backButton = this.page.getByRole('button', { name: 'Back', exact: true });
+  readonly sendResetCodeButton = this.page.getByRole('button', { name: 'Send Reset Code', exact: true });
+  readonly signInButton = this.page.getByRole('button', { name: 'Sign In', exact: true });
+  readonly codeBoxes = this.page.getByRole('textbox');
+  readonly verifyCodeButton = this.page.getByRole('button', { name: 'Verify Code', exact: true });
+  readonly resendCodeText = this.page.getByText('Resend Code', { exact: true }).first();
+  readonly codePageText = this.page.getByText(/^We sent a temporary 6-digit code to /);
+  readonly resendCountdown = this.page.getByText(/^Resend in \d{2}:\d{2}$/);
+  readonly backToSignInButton = this.page.getByRole('button', { name: 'Back to Sign In', exact: true });
+  readonly newPasswordInput = this.page.locator('input[name="newPassword"]');
+  readonly confirmPasswordInput = this.page.locator('input[name="confirmPassword"]');
+  readonly resetPasswordButton = this.page.getByRole('button', { name: 'Reset Password', exact: true });
+  readonly pageMessageText = this.page.getByTestId('errorMessage');
+
+  name(): string {
+    return 'Forgot Password Page';
+  }
 }
 
 @webPage
@@ -43,6 +71,9 @@ export class PortalShell extends BasePage {
   readonly myUserProfileMenuLink = this.menuLink('My User Profile');
   readonly contactUsMenuLink = this.menuLink('Contact Us');
   readonly myAccountMenuLink = this.menuLink('My Account');
+  readonly commissionsMenuLink = this.menuLink('Commissions');
+  readonly userMenuPanel = this.page.getByRole('menu');
+  readonly changePasswordMenuItem = this.page.getByRole('menuitem', { name: 'Change Password', exact: true });
 
   name(): string {
     return 'Portal Shell';
@@ -101,6 +132,28 @@ export class DashboardPage extends BasePage {
   readonly activeGroupsTile = this.tile('Active Groups');
   readonly activeConsumersTile = this.tile('Active Consumers');
   readonly activeAgentsTile = this.tile('Active Agents');
+  readonly activeGroupsCount = this.tile('Active Groups').getByRole('button').first();
+  readonly activeConsumersCount = this.tile('Active Consumers').getByRole('button').first();
+  readonly activeAgentsCount = this.tile('Active Agents').getByRole('button').first();
+  readonly addGroupButton = this.page.getByRole('button', { name: 'Add Group', exact: true });
+  readonly addConsumerButton = this.page.getByRole('button', { name: 'Add Consumer', exact: true });
+  readonly addProducerButton = this.page.getByRole('button', { name: 'Add Producer', exact: true });
+  readonly greeting = this.page.getByText(/^Hello, .+!$/);
+  readonly searchInput = this.page.getByRole('textbox', { name: 'Person Search', exact: true });
+  readonly searchHint = this.page.getByTestId('subscriberSearchHint');
+  readonly searchResults = this.page.getByRole('heading', { name: 'Subscriber Search', exact: true }).locator('xpath=../..');
+  readonly subscriberNames = this.searchResults.locator('tbody tr td:nth-child(1)');
+  readonly subscriberTypes = this.searchResults.locator('tbody tr td:nth-child(2)');
+  readonly subscriberLinks = this.searchResults.locator('tbody tr').getByRole('link');
+  readonly noRecordsMessage = this.page.getByText(/there are no records matching your search criteria/);
+  /** The work list dropdown; its data-cy differs for the Portal Admin and the agent. */
+  readonly workList = this.myWorkList.locator('[data-select]').first();
+  readonly workListOptions = this.page.locator('[id*="-option-"]');
+  readonly workListColumns = this.myWorkList.locator('thead');
+  readonly enrollmentLinkCard = this.page.locator('div')
+    .filter({ has: this.page.getByText('Individual Enrollment Link', { exact: true }) })
+    .filter({ has: this.page.getByRole('button', { name: 'Copy Link' }) }).last();
+  readonly copyLinkButton = this.enrollmentLinkCard.getByRole('button', { name: 'Copy Link' });
 
   name(): string {
     return 'Dashboard Page';
@@ -109,6 +162,18 @@ export class DashboardPage extends BasePage {
   /** A summary tile such as "Active Groups", found by its label. */
   tile(label: string): Locator {
     return this.page.locator('[data-cy^="statTile_"]').filter({ hasText: label });
+  }
+}
+
+/** Any list page with "Displaying 1 - 10 of N results", e.g. the list a dashboard tile opens. */
+@webPage
+export class ResultsListPage extends BasePage {
+  readonly resultsCount = this.page.getByText(/Displaying\s.*\sresults/).first();
+  readonly tableRows = this.page.locator('tbody tr');
+  readonly noRecordsMessage = this.page.getByText(/there are no records matching your search criteria/);
+
+  name(): string {
+    return 'Results List Page';
   }
 }
 

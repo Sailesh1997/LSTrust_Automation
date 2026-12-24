@@ -123,6 +123,9 @@ Date formats use `YYYY`, `MMMM`, `MMM`, `MM`, `M`, `DD`, `D`. The default is `MM
 | | `the page shows the text "<text>"` / `does not show the text` |
 | | `the page shows these texts:` (table: text) |
 | | `the number of "<element>" is <n>` |
+| | `the number of "<element>" is more than <n>` |
+| | `every item of "<list>" contains "<text>"` / `every item of "<list>" is one of:` (table: text; fails when the list is empty) |
+| | `the clipboard contains "<text>"` (after a Copy button) |
 | | `"<element>" has the attribute "<name>" set to "<value>"` |
 | | `"<element>" has the CSS property "<name>" set to "<value>"` |
 | | `each element displays its text:` / `each element contains its text:` (table: element, text) |
@@ -136,7 +139,7 @@ Date formats use `YYYY`, `MMMM`, `MMM`, `MM`, `M`, `DD`, `D`. The default is `MM
 | | `"<value>" is stored as "<key>"` |
 | | `the texts of "<list>" are stored as "<key>"` / `the texts of "<list>" are the ones stored as "<key>"` |
 | | `"<key>" was stored earlier in this run` (skips the scenario when missing) |
-| | `"<key>" has not been stored yet in this run` (skips when already done) |
+| | `"<key>" has not been stored yet in this run` (fails when already done, so a retry cannot create a duplicate) |
 | Files | `"<file path>" is uploaded to "<element>"` |
 | | `the Excel file "<name>" is created with these rows:` / `the Excel file "<name>" with the sheet "<sheet>" is created with these rows:` (whole numbers become numbers, MM-DD-YYYY and MM/DD/YYYY become dates) |
 | | `the Excel file "<name>" is uploaded to "<element>"` |
@@ -144,6 +147,7 @@ Date formats use `YYYY`, `MMMM`, `MMM`, `MM`, `M`, `DD`, `D`. The default is `MM
 | | `the downloaded file "<name>" is larger than <n> bytes` |
 | | `the Excel file "<name>" contains these texts:` |
 | Email | `an email with the subject "<subject>" is received by "<address>"` |
+| | `a new email with the subject "<subject>" is received by "<address>"` (only one sent after the scenario started, e.g. a resent invitation) |
 | | `the email with the subject "<subject>" to "<address>" contains "<text>"` |
 | | `the email with the subject "<subject>" to "<address>" has these attachments:` (table: file) |
 | | `the link with "<text>" in the email with the subject "<subject>" to "<address>" is opened` |

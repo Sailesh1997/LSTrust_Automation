@@ -25,11 +25,12 @@ export abstract class BasePage implements AbstractPage {
     const marked = this.page.getByTestId(`errorAt_${field}`);
     if (!BasePage.FIELDS_WITHOUT_ERROR_MARKER.has(field)) return marked;
     const fieldBlock = `//*[@id="${field}"]/ancestor::*[.//label[@for="${field}"]][1]`;
-    return marked.or(this.page.locator(`xpath=${fieldBlock}//div[not(*)][normalize-space()][not(ancestor::label)]`));
+    // The message is the last text of the field block (a dropdown shows "Select" first)
+    return marked.or(this.page.locator(`xpath=${fieldBlock}//div[not(*)][normalize-space()][not(ancestor::label)]`).last());
   }
 
   /** Field ids whose message has no errorAt_ marker on DEV. */
-  private static readonly FIELDS_WITHOUT_ERROR_MARKER = new Set(['businessPhone', 'alternatePhone', 'groupAdminPhone', 'taxIdentificationNumberMasked']);
+  private static readonly FIELDS_WITHOUT_ERROR_MARKER = new Set(['businessPhone', 'alternatePhone', 'groupAdminPhone', 'taxIdentificationNumberMasked', 'telephone', 'mobilePhone', 'userRole']);
 
   get pageMessage(): Locator {
     return this.page.getByTestId('errorMessage');
