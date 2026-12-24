@@ -1,5 +1,5 @@
 import { newAccountPassword, portalAdmin } from './credentials';
-import { mailboxLogin } from './mailbox';
+import { mailboxLogin } from '../../../main/support/mailbox';
 
 /** Global setup: stops the run if a credential is missing. Never prints values. */
 export default async function checkCredentials(): Promise<void> {

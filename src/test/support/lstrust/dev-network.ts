@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { APIResponse, Page, Request, TestInfo } from '@playwright/test';
-import { runId } from './test-data';
+import { runId } from '../../../main/support/run-data';
 
 /**
  * DEV firewall returns "403 Request blocked" when too many requests come from one address.
