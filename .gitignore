@@ -14,3 +14,18 @@ src/test/resources/generated/
 
 # Reports downloaded from CI runs for local inspection
 .failed_report/
+
+# Local credentials (dev.local.env is covered by *.local.env above)
+.env
+.env.*
+!*.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

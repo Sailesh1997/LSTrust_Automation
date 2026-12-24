@@ -902,6 +902,8 @@ Feature: Producer Onboarding
   Scenario: The second agent signs the terms and becomes Active
     Given "producer-onboarding.secondAgentInvited" was stored earlier in this run
     And "producer-onboarding.secondAgentOnboarded" has not been stored yet in this run
+    # The invitation link works once, so a retry after the activation cannot start again
+    And "producer-onboarding.secondAgentActivated" has not been stored yet in this run
     And the browser is on the "LS Trust Login Page"
     And whenever "WELCOME DIALOG CLOSE BUTTON" appears, "WELCOME DIALOG CLOSE BUTTON" is clicked
     # The invitation link uses the second agent's own website suffix
@@ -917,6 +919,7 @@ Feature: Producer Onboarding
     And "PASSWORD SUBMIT BUTTON" is clicked
     # The details the Portal Admin entered in Steps 1 to 4 are kept
     Then the page URL contains "/agentflow/{data:producer-onboarding.secondAgentUid}"
+    And "true" is stored as "producer-onboarding.secondAgentActivated"
     And the browser is on the "Agent Information Page"
     And "NPN INPUT" has the value "91{RUN_DIGITS}"
     And "LAST NAME INPUT" has the value "Hale"

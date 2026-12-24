@@ -51,12 +51,12 @@ export class WebSteps {
   /** Waits up to 90 seconds: the URL often changes only after the server has saved a form. */
   @Then('the page URL contains {string}')
   async urlContains(text: string) {
-    await expect(this.page).toHaveURL(new RegExp(escape(resolveValue(text))), { timeout: 90_000 });
+    await expect(this.page).toHaveURL(new RegExp(escapeRegExp(resolveValue(text))), { timeout: 90_000 });
   }
 
   @Then('the page URL does not contain {string}')
   async urlDoesNotContain(text: string) {
-    await expect(this.page).not.toHaveURL(new RegExp(escape(resolveValue(text))));
+    await expect(this.page).not.toHaveURL(new RegExp(escapeRegExp(resolveValue(text))));
   }
 
   @When('the page is refreshed')
@@ -137,7 +137,7 @@ export class WebSteps {
   /** For pages that can swallow a click while they finish loading: clicks again until the URL changes. */
   @When('{string} is clicked until the page URL contains {string}')
   async clickUntilUrl(name: string, text: string) {
-    const url = new RegExp(escape(resolveValue(text)));
+    const url = new RegExp(escapeRegExp(resolveValue(text)));
     await expect(async () => {
       if (!url.test(this.page.url())) await this.element(name).click({ timeout: 15_000 });
       await expect(this.page).toHaveURL(url, { timeout: 10_000 });
@@ -371,14 +371,12 @@ export class WebSteps {
   /** For inputs and text areas whose value holds more than the text. */
   @Then('{string} is contained in the value of {string}')
   async valueContains(text: string, name: string) {
-    const value = resolveValue(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    await expect(this.element(name)).toHaveValue(new RegExp(value));
+    await expect(this.element(name)).toHaveValue(new RegExp(escapeRegExp(resolveValue(text))));
   }
 
   @Then('{string} is not contained in the value of {string}')
   async valueDoesNotContain(text: string, name: string) {
-    const value = resolveValue(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    await expect(this.element(name)).not.toHaveValue(new RegExp(value));
+    await expect(this.element(name)).not.toHaveValue(new RegExp(escapeRegExp(resolveValue(text))));
   }
 
   @Then('the page shows the text {string}')
@@ -403,7 +401,7 @@ export class WebSteps {
 
   @Then('{string} has the CSS property {string} set to {string}')
   async css(name: string, property: string, value: string) {
-    await expect(this.element(name)).toHaveCSS(property, value);
+    await expect(this.element(name)).toHaveCSS(property, resolveValue(value));
   }
 
   /** Columns: element | text */
@@ -524,7 +522,7 @@ export class WebSteps {
   @Then('the Excel file {string} contains these texts:')
   async excelTexts(fileName: string, table: DataTable) {
     const texts = await readSpreadsheetTexts(path.resolve(FILES_DIR, resolveValue(fileName)));
-    for (const row of table.hashes()) expect.soft(texts.some((t) => t.includes(row.text)), `"${row.text}" in ${fileName}`).toBe(true);
+    for (const row of table.hashes()) expect.soft(texts.some((t) => t.includes(resolveValue(row.text))), `"${row.text}" in ${fileName}`).toBe(true);
   }
 
   // ---------- Email (test mailbox, see support/mailbox.ts) ----------
@@ -569,7 +567,7 @@ export class WebSteps {
   }
 }
 
-function escape(text: string): string {
+function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 

@@ -31,13 +31,13 @@ If one is missing, the run stops at the start and says which one. See *Credentia
 | Path | Contents |
 |---|---|
 | `src/test/features/lstrust/` | Gherkin feature files, one folder per area (see below) |
-| `src/test/steps/lstrust/` | Step definitions |
+| `src/test/steps/lstrust/` | Project steps still used by `e2e-onboarding` and `hybrid-group-onboarding` |
 | `src/test/pages/lstrust/` | Page objects |
 | `src/test/support/lstrust/` | Credentials, mailbox (invitations and codes), test data, run state and the execution-summary reporter |
 | `src/test/resources/test-data/lstrust/<env>/` | Test data for each environment |
 | `src/test/resources/test-files/` | Files uploaded by the tests (W9, logo, census) |
 | `src/test/resources/env/<env>.env` | Environment settings, with no secrets (default `dev`; choose with `$env:ENV`) |
-| `src/main/` | Shared framework: base page, page registry, generic web steps and utilities |
+| `src/main/` | Shared framework: page registry, generic web steps (`src/main/websteps/`, see its README) and their support |
 | `playwright.config.ts` | Playwright and BDD configuration (project `lstrust`) |
 | `.github/workflows/lstrust-tests.yml` | CI pipeline |
 
@@ -53,6 +53,12 @@ One folder per area of the portal, one file per capability, named in lowercase w
 | `sanity/` | `sanity` |
 
 A new feature that creates data for other features goes in `1-onboarding/`; any other feature goes in the folder of its area.
+
+### Writing a new test
+
+Write the feature with the generic web steps and add the elements it needs to a page object; no step code is needed.
+The steps, value placeholders (`{RUN}`, `{data:key}`, dates, emails) and settings are listed in [src/main/websteps/README.md](src/main/websteps/README.md).
+`sanity`, `group-account`, `producer-onboarding` and `proposals` are written this way and are the examples to follow.
 
 ## Before you push
 
